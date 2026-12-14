@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,6 +52,10 @@ public class InMemoryPositionBookService implements PositionBookService {
 	private record Change(Event event, long quantityAfter) {
 	}
 
+	/** What one request did: its changes, and the touched positions as they were right after it. */
+	private record Result(List<Change> changes, List<PositionDto> positions) {
+	}
+
 	private final Map<PositionKey, Position> positions = new HashMap<>();
 
 	/** Every BUY and SELL by trade ID, so that a cancel can find its original. */
@@ -60,28 +65,32 @@ public class InMemoryPositionBookService implements PositionBookService {
 
 	@Override
 	public TradeEventsResponseDto processTradeEvents(List<TradeEventRequestDto> requests) {
-		List<Change> changes;
+		Result result;
 		try {
-			changes = applyAll(requests);
+			result = applyAll(requests);
 		} catch (InvalidTradeException | TradeConflictException e) {
 			log.warn("Rejected batch of {} trade events: {}", requests.size(), e.getMessage());
 			throw e;
 		}
-		changes.forEach(change -> log.debug("Trade {} {} {} on {}/{}, position now {}",
+		result.changes().forEach(change -> log.debug("Trade {} {} {} on {}/{}, position now {}",
 				change.event().id(), change.event().action(), change.event().quantity(),
 				change.event().key().account(), change.event().key().security(), change.quantityAfter()));
-		log.info("Applied {} trade events", changes.size());
-		List<TradeEventDto> applied = changes.stream()
-				.map(change -> toDto(change.event()))
-				.toList();
-		return new TradeEventsResponseDto(applied.size(), new ArrayList<>(applied));
+		log.info("Applied {} trade events", result.changes().size());
+		if (log.isDebugEnabled()) {
+			result.positions().forEach(position -> log.debug("{}", describe(position)));
+		}
+		return new TradeEventsResponseDto(result.positions());
 	}
 
-	private synchronized List<Change> applyAll(List<TradeEventRequestDto> requests) {
+	private synchronized Result applyAll(List<TradeEventRequestDto> requests) {
 		// Work on a staging area first, so that a failing event leaves the book untouched.
 		Batch batch = new Batch();
 		requests.forEach(batch::apply);
-		return batch.commit();
+		List<Change> changes = batch.commit();
+		// Copy the touched positions while still holding the lock.
+		Set<PositionKey> touched = new LinkedHashSet<>();
+		changes.forEach(change -> touched.add(change.event().key()));
+		return new Result(changes, touched.stream().map(key -> toDto(key, positions.get(key))).toList());
 	}
 
 	@Override
@@ -92,10 +101,23 @@ public class InMemoryPositionBookService implements PositionBookService {
 			throw new PositionNotFoundException(
 					"No position for account " + account + " and security " + security);
 		}
-		List<TradeEventDto> events = position.events().stream()
+		return toDto(new PositionKey(account, security), position);
+	}
+
+	private static PositionDto toDto(PositionKey key, Position position) {
+		List<TradeEventDto> events = new ArrayList<>(position.events().stream()
 				.map(InMemoryPositionBookService::toDto)
-				.toList();
-		return new PositionDto(account, security, position.quantity(), new ArrayList<>(events));
+				.toList());
+		return new PositionDto(key.account(), key.security(), position.quantity(), events);
+	}
+
+	/** A position and its drilldown, laid out as in the sample event streams. */
+	private static String describe(PositionDto position) {
+		StringBuilder text = new StringBuilder("Position %s %s %d".formatted(
+				position.getAccount(), position.getSecurity(), position.getQuantity()));
+		position.getEvents().forEach(event -> text.append("%n    [id: %d, %s, %s, %s, %d]".formatted(
+				event.getId(), event.getAction(), event.getAccount(), event.getSecurity(), event.getQuantity())));
+		return text.toString();
 	}
 
 	private static TradeEventDto toDto(Event event) {

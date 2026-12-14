@@ -32,7 +32,7 @@ Logs go to the console, configured in [logback.xml](src/main/resources/logback.x
 |---|---|
 | `INFO` | A batch of trade events was applied |
 | `WARN` | A batch was rejected, with the reason |
-| `DEBUG` | Each applied event with the resulting position, and lookups that find nothing |
+| `DEBUG` | Each applied event with the resulting position, each touched position with its drilldown, and lookups that find nothing |
 
 `com.positionbook` is at `DEBUG`. Change it to `INFO` to hide the per event lines.
 
@@ -55,14 +55,14 @@ Example request body:
 ]
 ```
 
-After these events, the position for `ACC1` / `SEC1` is 5. A successful request returns `200` with `appliedCount` and the applied events.
+After these events, the position for `ACC1` / `SEC1` is 5. A successful request returns `200` with every position the request touched, each with its events.
 
 The error bodies described in the contract are not implemented yet. Errors currently use Spring Boot's default format.
 
 ## Rules and assumptions
 
 - Events in one request are applied in order. If one fails, none are applied.
-- The problem statement does not define a response for processing events. It returns the applied events so the caller can confirm them.
+- The problem statement does not define a response for processing events. It returns the touched positions and their events, like the output in the sample streams.
 - A cancel with no matching trade is rejected.
 - A trade ID cannot be reused, and a trade cannot be cancelled twice.
 - Selling more than is held is allowed, so a position can be negative (a short position).

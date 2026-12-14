@@ -34,16 +34,22 @@
         },
         "responses": {
           "200": {
-            "description": "All events were applied. Lists them in the order applied.",
+            "description": "All events were applied. Returns every position they touched, with its drilldown.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/TradeEventsResponse" },
                 "example": {
-                  "appliedCount": 3,
-                  "events": [
-                    { "id": 21, "action": "BUY", "account": "ACC1", "security": "SEC1", "quantity": 100 },
-                    { "id": 21, "action": "CANCEL", "account": "ACC1", "security": "SEC1", "quantity": 0 },
-                    { "id": 22, "action": "BUY", "account": "ACC1", "security": "SEC1", "quantity": 5 }
+                  "positions": [
+                    {
+                      "account": "ACC1",
+                      "security": "SEC1",
+                      "quantity": 5,
+                      "events": [
+                        { "id": 21, "action": "BUY", "account": "ACC1", "security": "SEC1", "quantity": 100 },
+                        { "id": 21, "action": "CANCEL", "account": "ACC1", "security": "SEC1", "quantity": 0 },
+                        { "id": 22, "action": "BUY", "account": "ACC1", "security": "SEC1", "quantity": 5 }
+                      ]
+                    }
                   ]
                 }
               }
@@ -226,13 +232,12 @@
       },
       "TradeEventsResponse": {
         "type": "object",
-        "required": [ "appliedCount", "events" ],
+        "required": [ "positions" ],
         "properties": {
-          "appliedCount": { "type": "integer", "format": "int32" },
-          "events": {
+          "positions": {
             "type": "array",
-            "description": "In the order applied. A CANCEL shows the account and security of the trade it cancelled.",
-            "items": { "$ref": "#/components/schemas/TradeEvent" }
+            "description": "In the order the request first touched them",
+            "items": { "$ref": "#/components/schemas/Position" }
           }
         }
       },
