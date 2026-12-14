@@ -74,6 +74,22 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.detail").value(detail));
 	}
 
+	/** Without a limit while reading, a request like this exhausts the memory. */
+	@Test
+	void stopsReadingAnOversizedRequest() throws Exception {
+		send("[" + String.join(",", Collections.nCopies(100_000, "{}")) + "]")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Request is too large"))
+				.andExpect(jsonPath("$.errors").doesNotExist());
+	}
+
+	@Test
+	void reportsAnUnknownUrl() throws Exception {
+		mvc.perform(get("/api/v1/nothing"))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+	}
+
 	@Test
 	void rejectsAMissingBody() throws Exception {
 		send("")

@@ -56,6 +56,7 @@ ASSUMPTIONS AND RATIONALE
 
 Processing events
 - A request holds 1 to 1,000 events, because the examples are event streams.
+  A request body that is far larger is rejected before it is fully read.
   The upper limit stops one request from holding the lock for long.
 - Events are applied in order, and either all of them or none. A client never
   has to work out which half of a request was applied.
@@ -112,6 +113,10 @@ WHAT HAS BEEN DONE
 10. Performance: a constant time history snapshot replaced a full copy made
     while holding the lock. In a simple benchmark, a write at 100,000 events
     went from about 268 to 2 microseconds.
+11. Leak check: under repeated load with a 256 MB heap, two problems were found
+    and fixed. A single 293 KB request ran the application out of memory, so
+    requests are now limited while they are read. Memory grew with each unknown
+    URL, so static file handling is switched off. Heap use then stayed flat.
 
 Spring Boot Actuator is included, with only health and metrics exposed.
 
@@ -164,7 +169,7 @@ KNOWN LIMITS
 - The DEBUG log prints that history too. For heavier use, com.positionbook
   should be set to INFO.
 - One lock serialises all requests. It is simple and makes each request atomic.
-- History is kept without limit and is lost on restart, and the application
-  runs as a single instance.
+- History is kept without limit, at about 240 bytes per trade, and is lost on
+  restart. The application runs as a single instance.
 - The application has no authentication or rate limiting of its own, so it
   should not be exposed directly to clients.
