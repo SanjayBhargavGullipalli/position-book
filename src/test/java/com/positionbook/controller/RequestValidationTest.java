@@ -1,0 +1,102 @@
+package com.positionbook.controller;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.Collections;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Input that must be turned away before it reaches the business rules. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class RequestValidationTest {
+
+	private static final String EVENTS = "/api/v1/trade-events";
+
+	@Autowired
+	private MockMvc mvc;
+
+	/** Single quotes stand for double quotes, to keep the rows readable. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '~', textBlock = """
+			{'action':'BUY','account':'A','security':'S','quantity':1}               | events[0].id: must not be null
+			{'id':0,'action':'BUY','account':'A','security':'S','quantity':1}        | events[0].id: must be greater than or equal to 1
+			{'id':1,'account':'A','security':'S','quantity':1}                       | events[0].action: must not be null
+			{'id':1,'action':'HOLD','account':'A','security':'S','quantity':1}       | events[0].action: must be BUY, SELL or CANCEL
+			{'id':1,'action':'BUY','security':'S','quantity':1}                      | events[0].account: must not be null
+			{'id':1,'action':'BUY','account':'A','quantity':1}                       | events[0].security: must not be null
+			{'id':1,'action':'BUY','account':'A','security':'S','quantity':10.7}     | events[0].quantity: has an invalid value
+			{'id':1,'action':'BUY','account':'A','security':'S','quantity':'10'}     | events[0].quantity: has an invalid value
+			{'id':1,'action':'BUY','account':'A','security':'S','quantity':1,'x':1}  | events[0].x: unknown field
+			null                                                                     | events[0]: must not be null
+			""")
+	void rejectsAnInvalidEvent(String event, String expectedError) throws Exception {
+		send("[" + event.replace('\'', '"') + "]")
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.errors", hasItem(expectedError)));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {0, 1001})
+	void limitsTheNumberOfEvents(int count) throws Exception {
+		String event = """
+				{"id":1,"action":"BUY","account":"A","security":"S","quantity":1}""";
+
+		send("[" + String.join(",", Collections.nCopies(count, event)) + "]")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors", hasItem("events: size must be between 1 and 1000")));
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', textBlock = """
+			[{"id":                                  | Request body is not valid JSON
+			{"id":1}                                 | Request body must be a list of trade events
+			[{"id":1,"quantity":99999999999999999999}] | A number is out of range
+			""")
+	void rejectsAnUnreadableBody(String body, String detail) throws Exception {
+		send(body)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value(detail));
+	}
+
+	@Test
+	void rejectsAMissingBody() throws Exception {
+		send("")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Request body must be a list of trade events"));
+	}
+
+	@Test
+	void acceptsOnlyJson() throws Exception {
+		mvc.perform(post(EVENTS).contentType(MediaType.TEXT_PLAIN).content("hello"))
+				.andExpect(status().isUnsupportedMediaType());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/positions/_bad/SEC1", "/api/v1/positions/ACC1/_bad"})
+	void rejectsABadlyFormedIdentifier(String url) throws Exception {
+		mvc.perform(get(url))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.length()").value(1));
+	}
+
+	private ResultActions send(String body) throws Exception {
+		return mvc.perform(post(EVENTS).contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+}

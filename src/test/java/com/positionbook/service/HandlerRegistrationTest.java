@@ -1,0 +1,21 @@
+package com.positionbook.service;
+
+import com.positionbook.repository.InMemoryPositionBookRepository;
+import com.positionbook.service.processing.BuySellHandler;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class HandlerRegistrationTest {
+
+	@Test
+	void startupFailsWhenAnActionHasNoHandler() {
+		assertThatThrownBy(() -> new PositionBookServiceImpl(new InMemoryPositionBookRepository(),
+				List.of(new BuySellHandler()), new TradeAuditLogger()))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("Every trade action needs a handler");
+	}
+
+}

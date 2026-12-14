@@ -3,6 +3,9 @@ package com.positionbook.controller;
 import com.positionbook.api.generated.PositionDto;
 import com.positionbook.api.generated.TradeEventRequestDto;
 import com.positionbook.api.generated.TradeEventsResponseDto;
+import com.positionbook.mapper.PositionBookMapper;
+import com.positionbook.model.BatchResult;
+import com.positionbook.model.PositionKey;
 import com.positionbook.service.PositionBookService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -18,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** HTTP layer only: maps URLs, validates input and delegates to the service. */
+/** HTTP layer only: maps URLs, validates input, converts types and delegates to the service. */
 @RestController
 @RequestMapping("/api/v1")
 public class PositionBookController {
@@ -28,22 +31,26 @@ public class PositionBookController {
 
 	private final PositionBookService positionBookService;
 
-	public PositionBookController(PositionBookService positionBookService) {
+	private final PositionBookMapper mapper;
+
+	public PositionBookController(PositionBookService positionBookService, PositionBookMapper mapper) {
 		this.positionBookService = positionBookService;
+		this.mapper = mapper;
 	}
 
 	@PostMapping(path = "/trade-events", consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	public TradeEventsResponseDto processTradeEvents(
 			@RequestBody @Size(min = 1, max = 1000) List<@NotNull @Valid TradeEventRequestDto> events) {
-		return positionBookService.processTradeEvents(events);
+		BatchResult result = positionBookService.processTradeEvents(mapper.toRequests(events));
+		return mapper.toResponse(result.positions());
 	}
 
 	@GetMapping(path = "/positions/{account}/{security}", produces = MediaType.APPLICATION_JSON_VALUE)
 	public PositionDto getPosition(
 			@PathVariable @Pattern(regexp = IDENTIFIER) String account,
 			@PathVariable @Pattern(regexp = IDENTIFIER) String security) {
-		return positionBookService.getPosition(account, security);
+		return mapper.toDto(positionBookService.getPosition(new PositionKey(account, security)));
 	}
 
 }
