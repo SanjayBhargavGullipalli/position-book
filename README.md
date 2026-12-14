@@ -4,7 +4,7 @@ REST API that processes trade events (BUY, SELL, CANCEL) and returns the real ti
 
 ## Status
 
-Both endpoints work, including BUY, SELL and CANCEL. Error responses do not yet follow the contract's format, and unit tests are still to be written.
+Both endpoints work, including BUY, SELL and CANCEL. Errors are returned in the contract's format. Unit tests are still to be written.
 
 ## Run it
 
@@ -31,7 +31,8 @@ Logs go to the console, configured in [logback.xml](src/main/resources/logback.x
 | Level | Logged |
 |---|---|
 | `INFO` | A batch of trade events was applied |
-| `WARN` | A batch was rejected, with the reason |
+| `WARN` | A batch or request was rejected, with the reason |
+| `ERROR` | An unexpected failure, with its stack trace |
 | `DEBUG` | Each applied event with the resulting position, each touched position with its drilldown, and lookups that find nothing |
 
 `com.positionbook` is at `DEBUG`. Change it to `INFO` to hide the per event lines.
@@ -57,7 +58,13 @@ Example request body:
 
 After these events, the position for `ACC1` / `SEC1` is 5. A successful request returns `200` with every position the request touched, each with its events.
 
-The error bodies described in the contract are not implemented yet. Errors currently use Spring Boot's default format.
+Errors use the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem format (`application/problem+json`):
+
+```json
+{ "title": "Conflict", "status": 409, "detail": "Trade id 21 has already been used", "instance": "/api/v1/trade-events" }
+```
+
+Validation failures also list each problem in `errors`, for example `events[0].action: must be BUY, SELL or CANCEL`.
 
 ## Rules and assumptions
 
@@ -94,8 +101,8 @@ To change a request or response class, edit the Swagger file and rebuild. Do not
 | 3 | POJO generation | `openapi-generator-maven-plugin` creates the `*Dto` classes from the contract | Done |
 | 4 | API design | Controller and service interface | Done |
 | 5 | Business logic | In memory position book | Done |
-| 6 | Error handling | Error responses in the contract's format | Next |
-| 7 | Unit test cases | Controller, service and the sample event streams | To do |
+| 6 | Error handling | Error responses in the contract's format | Done |
+| 7 | Unit test cases | Controller, service and the sample event streams | Next |
 | 8 | Test coverage | Measure coverage and close gaps | To do |
 | 9 | Logging | Logs that show what the application is doing | Done |
 | 10 | Bottlenecks | Performance review | To do |
