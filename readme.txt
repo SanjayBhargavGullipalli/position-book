@@ -173,3 +173,28 @@ KNOWN LIMITS
   restart. The application runs as a single instance.
 - The application has no authentication or rate limiting of its own, so it
   should not be exposed directly to clients.
+
+
+CHECKING MEMORY AND REQUEST LIMITS
+----------------------------------
+
+Start the application with a small heap:
+
+  mvn clean package
+  java -Xmx256m -jar target/position-book-0.0.1-SNAPSHOT.jar
+
+Measure memory and threads from a second terminal, before and after sending
+load. "jps -l" shows the process ID (pid) of the jar.
+
+  jps -l
+  jcmd <pid> GC.run
+  jcmd <pid> GC.heap_info
+  jcmd <pid> Thread.print
+  jcmd <pid> GC.class_histogram
+
+Check that an oversized request is rejected (Git Bash). The expected result is
+status 400 with "Request is too large".
+
+  python -c "print('[' + ','.join(['{}'] * 100000) + ']')" > big.json
+  curl -s -w ' [%{http_code}]\n' -H 'Content-Type: application/json' --data-binary @big.json http://localhost:8080/api/v1/trade-events
+  rm big.json
