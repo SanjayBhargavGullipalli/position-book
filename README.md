@@ -4,7 +4,7 @@ REST API that processes trade events (BUY, SELL, CANCEL) and returns the real ti
 
 ## Status
 
-The API contract and HTTP layer are in place. **The business logic is not written yet**, so valid requests currently return `500`. Invalid requests are already rejected with `400` or `415`.
+Both endpoints work, including BUY, SELL and CANCEL. Error responses do not yet follow the contract's format, and unit tests are still to be written.
 
 ## Run it
 
@@ -24,13 +24,25 @@ Spring Boot Actuator runs on the same port. Only these two endpoints are exposed
 
 They have no authentication.
 
+## Logging
+
+Logs go to the console, configured in [logback.xml](src/main/resources/logback.xml). Nothing is written to disk.
+
+| Level | Logged |
+|---|---|
+| `INFO` | A batch of trade events was applied |
+| `WARN` | A batch was rejected, with the reason |
+| `DEBUG` | Each applied event with the resulting position, and lookups that find nothing |
+
+`com.positionbook` is at `DEBUG`. Change it to `INFO` to hide the per event lines.
+
 ## API
 
 The contract is [position_book_swaggerv1.json](src/main/resources/swagger/json/position_book_swaggerv1.json). You can paste it into [Swagger Editor](https://editor.swagger.io) to browse it.
 
 | Method and path | Purpose | Responses |
 |---|---|---|
-| `POST /api/v1/trade-events` | Apply a list of 1 to 1,000 events | 204, 400, 409, 415, 500 |
+| `POST /api/v1/trade-events` | Apply a list of 1 to 1,000 events | 200, 400, 409, 415, 500 |
 | `GET /api/v1/positions/{account}/{security}` | Get one position and its events | 200, 400, 404, 500 |
 
 Example request body:
@@ -43,19 +55,18 @@ Example request body:
 ]
 ```
 
-After these events, the position for `ACC1` / `SEC1` is 5.
+After these events, the position for `ACC1` / `SEC1` is 5. A successful request returns `200` with `appliedCount` and the applied events.
 
 The error bodies described in the contract are not implemented yet. Errors currently use Spring Boot's default format.
 
 ## Rules and assumptions
 
-These are defined by the contract and will be enforced by the business logic.
-
 - Events in one request are applied in order. If one fails, none are applied.
+- The problem statement does not define a response for processing events. It returns the applied events so the caller can confirm them.
 - A cancel with no matching trade is rejected.
 - A trade ID cannot be reused, and a trade cannot be cancelled twice.
 - Selling more than is held is allowed, so a position can be negative (a short position).
-- BUY and SELL need a quantity of 1 or more. The quantity of a CANCEL is ignored.
+- BUY and SELL need a quantity of 1 or more. A CANCEL uses only the trade ID; its account, security and quantity are ignored.
 - Account and security identifiers are case sensitive.
 
 ## Project layout
@@ -65,6 +76,7 @@ src/main/java/com/positionbook/
   PositionBookApplication.java    application entry point
   controller/                     HTTP endpoints and input validation
   service/                        position book logic
+  exception/                      errors and their status codes
 src/main/resources/
   application.properties          settings
   swagger/json/                   API contract
@@ -81,10 +93,10 @@ To change a request or response class, edit the Swagger file and rebuild. Do not
 | 2 | Swagger file | OpenAPI 3.0 contract for both endpoints and their errors | Done |
 | 3 | POJO generation | `openapi-generator-maven-plugin` creates the `*Dto` classes from the contract | Done |
 | 4 | API design | Controller and service interface | Done |
-| 5 | Business logic | In memory position book | Next |
-| 6 | Error handling | Error responses in the contract's format | To do |
+| 5 | Business logic | In memory position book | Done |
+| 6 | Error handling | Error responses in the contract's format | Next |
 | 7 | Unit test cases | Controller, service and the sample event streams | To do |
 | 8 | Test coverage | Measure coverage and close gaps | To do |
-| 9 | Logging | Logs that show what the application is doing | To do |
+| 9 | Logging | Logs that show what the application is doing | Done |
 | 10 | Bottlenecks | Performance review | To do |
 | 11 | Leak finding | Memory and resource review | To do |

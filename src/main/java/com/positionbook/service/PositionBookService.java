@@ -2,6 +2,7 @@ package com.positionbook.service;
 
 import com.positionbook.api.generated.PositionDto;
 import com.positionbook.api.generated.TradeEventRequestDto;
+import com.positionbook.api.generated.TradeEventsResponseDto;
 
 import java.util.List;
 
@@ -9,7 +10,7 @@ import java.util.List;
 public interface PositionBookService {
 
 	/** Applies the events in the given order. Either all of them are applied or none. */
-	void processTradeEvents(List<TradeEventRequestDto> events);
+	TradeEventsResponseDto processTradeEvents(List<TradeEventRequestDto> events);
 
 	/** Returns the current quantity and event history for one account and security. */
 	PositionDto getPosition(String account, String security);
