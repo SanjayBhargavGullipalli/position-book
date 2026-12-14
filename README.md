@@ -34,6 +34,15 @@ mvn spring-boot:run     # start on http://localhost:8080
 | `TradeAuditLoggerTest` | What is logged at each level |
 | `ActuatorExposureTest` | Only health and metrics are reachable |
 
+## Performance
+
+| Finding | State |
+|---|---|
+| Each read and write copied the whole history while holding the lock: 268 us per write at 100,000 events | Fixed. Snapshots now take constant time (`AppendOnlyLog`) |
+| Every response carries the full history of each touched position: 735 KB at 10,000 events | Open. It mirrors the sample output; paging or a summary response would change the contract |
+| `DEBUG` logs that history too: 352 KB per request at 10,000 events | Open. Run with `com.positionbook` at `INFO` outside local testing |
+| One lock serialises all requests | Accepted. It is now held only briefly, and keeps multi position requests atomic |
+
 ## Health and metrics
 
 Spring Boot Actuator runs on the same port. Only these two endpoints are exposed:
@@ -130,5 +139,5 @@ To change a request or response class, edit the Swagger file and rebuild. Do not
 | 7 | Unit test cases | Controller, service and the sample event streams | Done |
 | 8 | Test coverage | Measure coverage and close gaps | Done |
 | 9 | Logging | Logs that show what the application is doing | Done |
-| 10 | Bottlenecks | Performance review | Next |
-| 11 | Leak finding | Memory and resource review | To do |
+| 10 | Bottlenecks | Performance review | Done |
+| 11 | Leak finding | Memory and resource review | Next |

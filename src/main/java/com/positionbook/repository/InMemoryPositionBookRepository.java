@@ -7,7 +7,6 @@ import com.positionbook.model.TradeAction;
 import com.positionbook.model.TradeEvent;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -19,11 +18,11 @@ import java.util.Set;
 @Repository
 public class InMemoryPositionBookRepository implements PositionBookRepository {
 
-	/** Mutable, so that adding an event does not copy the whole history. */
+	/** Mutable, so that neither adding nor reading copies the whole history. */
 	private static final class Ledger {
 
 		private long quantity;
-		private final List<TradeEvent> events = new ArrayList<>();
+		private final AppendOnlyLog<TradeEvent> events = new AppendOnlyLog<>();
 
 	}
 
@@ -34,7 +33,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	@Override
 	public Optional<Position> findPosition(PositionKey key) {
 		return Optional.ofNullable(ledgers.get(key))
-				.map(ledger -> new Position(key, ledger.quantity, ledger.events));
+				.map(ledger -> new Position(key, ledger.quantity, ledger.events.snapshot()));
 	}
 
 	@Override
