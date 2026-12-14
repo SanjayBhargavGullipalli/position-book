@@ -4,7 +4,7 @@ REST API that processes trade events (BUY, SELL, CANCEL) and returns the real ti
 
 ## Status
 
-Both endpoints work, including BUY, SELL and CANCEL. Errors are returned in the contract's format. Unit tests are still to be written.
+Both endpoints work, including BUY, SELL and CANCEL. Errors are returned in the contract's format. Unit and API tests are in place, with coverage measured by JaCoCo.
 
 ## Run it
 
@@ -14,6 +14,25 @@ You need JDK 21 and Maven 3.9 or later.
 mvn clean test          # generate classes, compile, test
 mvn spring-boot:run     # start on http://localhost:8080
 ```
+
+## Tests
+
+`mvn clean test` runs them all and writes a coverage report to `target/site/jacoco/index.html`.
+
+`mvn clean verify` also fails the build if line coverage drops below 95% or branch coverage below 90%. Generated classes are not counted.
+
+| Test class | What it checks |
+|---|---|
+| `SampleEventStreamsTest` | The four sample event streams |
+| `CancelTradeTest` | Cancel rules |
+| `TradeRulesTest` | Trade IDs, quantities, overflow, all or nothing |
+| `PositionBookConcurrencyTest` | Parallel requests and readers |
+| `PositionBookApiTest` | Both endpoints over HTTP and business errors |
+| `RequestValidationTest` | Invalid input |
+| `UnexpectedErrorTest` | A 500 response reveals nothing internal |
+| `HandlerRegistrationTest` | Startup fails if a trade action has no handler |
+| `TradeAuditLoggerTest` | What is logged at each level |
+| `ActuatorExposureTest` | Only health and metrics are reachable |
 
 ## Health and metrics
 
@@ -80,15 +99,21 @@ Validation failures also list each problem in `errors`, for example `events[0].a
 
 ```
 src/main/java/com/positionbook/
-  PositionBookApplication.java    application entry point
-  controller/                     HTTP endpoints and input validation
-  service/                        position book logic
-  exception/                      errors and their status codes
+  controller/             HTTP endpoints and input validation
+  mapper/                 converts between API classes and the domain model
+  service/                coordinates a request: locking and logging
+  service/processing/     business rules, one handler per kind of event
+  repository/             in memory storage
+  model/                  domain records
+  exception/              errors and how they become responses
 src/main/resources/
-  application.properties          settings
-  swagger/json/                   API contract
-target/generated-sources/         request and response classes, generated on each build
+  application.properties  settings
+  logback.xml             log format and levels
+  swagger/json/           API contract
+target/generated-sources/ request and response classes, generated on each build
 ```
+
+A request flows from controller to service to handler to repository. The model depends on neither HTTP nor storage.
 
 To change a request or response class, edit the Swagger file and rebuild. Do not edit the generated code.
 
@@ -102,8 +127,8 @@ To change a request or response class, edit the Swagger file and rebuild. Do not
 | 4 | API design | Controller and service interface | Done |
 | 5 | Business logic | In memory position book | Done |
 | 6 | Error handling | Error responses in the contract's format | Done |
-| 7 | Unit test cases | Controller, service and the sample event streams | Next |
-| 8 | Test coverage | Measure coverage and close gaps | To do |
+| 7 | Unit test cases | Controller, service and the sample event streams | Done |
+| 8 | Test coverage | Measure coverage and close gaps | Done |
 | 9 | Logging | Logs that show what the application is doing | Done |
-| 10 | Bottlenecks | Performance review | To do |
+| 10 | Bottlenecks | Performance review | Next |
 | 11 | Leak finding | Memory and resource review | To do |
