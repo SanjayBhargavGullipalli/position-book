@@ -9,6 +9,48 @@ Built with Java 21, Spring Boot 4.2 and Maven. The application runs with
 the tests.
 
 
+FUNCTIONAL REQUIREMENTS
+-----------------------
+
+From the problem statement:
+
+ FR1  Process BUY trade events, adding to the position.
+ FR2  Process SELL trade events, taking from the position.
+ FR3  Process CANCEL events, reversing the trade with the same event ID.
+ FR4  Keep one position per trading account and security.
+ FR5  Keep the details of all events behind each position.
+ FR6  Retrieve a position by trading account and security, through a REST API.
+
+
+NON-FUNCTIONAL REQUIREMENTS
+---------------------------
+
+From the problem statement:
+
+ NFR1  Java REST API            Spring Boot 4.2 on Java 21.
+ NFR2  In memory storage        No database or files for position data.
+ NFR3  Input validation         Invalid requests get a 400 or 415 with a
+                                reason, and change nothing.
+ NFR4  High test coverage       About 98% of lines and branches, enforced by
+                                the build.
+
+Design goals added for this solution:
+
+ NFR5  Thread safety            Parallel requests lose no trades, and readers
+                                never see half a request.
+ NFR6  Atomicity                A request is applied in full or not at all.
+ NFR7  Performance              Time holding the lock does not grow with the
+                                history. Response size still does.
+ NFR8  Observability            Logs, plus health and metrics endpoints.
+ NFR9  Maintainability          Layered code, with the API contract as the
+                                source of the request and response classes.
+ NFR10 Security                 Only health and metrics are exposed by
+                                Actuator, and errors hide internal details.
+
+Out of scope: authentication, rate limiting, persistence, running more than one
+instance, and limits on how much history is kept.
+
+
 ASSUMPTIONS AND RATIONALE
 -------------------------
 
@@ -30,10 +72,17 @@ Trade IDs and cancels
 - A cancelled trade stays in the history, followed by the CANCEL with
   quantity 0.
 
+Security and traffic control
+- Authentication and rate limiting are not implemented in the application. They
+  are assumed to be handled by the API gateway or load balancer in front of it.
+
 Quantities and identifiers
 - A BUY or SELL needs a whole quantity of 1 or more. Decimals and numbers sent
   as text are rejected instead of being converted.
-- Selling more than is held is allowed, so a position can be negative.
+- Selling more than is held is allowed, so a position can be negative. This is
+  a short position, which is normal for an investment bank. Permission to short
+  is assumed to be checked before a trade reaches the position book. It also
+  means a BUY that was already partly sold can still be cancelled.
 - Account and security identifiers are case sensitive: 1 to 64 characters,
   starting with a letter or digit, then letters, digits, dot, underscore or
   hyphen.
@@ -117,4 +166,5 @@ KNOWN LIMITS
 - One lock serialises all requests. It is simple and makes each request atomic.
 - History is kept without limit and is lost on restart, and the application
   runs as a single instance.
-- There is no authentication.
+- The application has no authentication or rate limiting of its own, so it
+  should not be exposed directly to clients.
