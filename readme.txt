@@ -83,9 +83,12 @@ Quantities and identifiers
 - The problem statement gives no minimum quantity. A BUY or SELL needs a whole
   quantity of 1 or more. The reasons:
     - Zero trades nothing and would only add a meaningless line to the history.
-    - A negative quantity would make BUY -50 act as a SELL of 50, giving two
-      ways to say the same thing. The direction comes only from the action,
-      and a SELL is how a position is reduced.
+    - A negative quantity would make BUY -50 act as a SELL of 50, and SELL -50
+      act as a BUY of 50, giving two ways to say the same thing. The direction
+      comes only from the action, and a SELL is how a position is reduced.
+    - The same rules apply to SELL: SELL 0, SELL -50, SELL 0.5 and SELL "5"
+      are all rejected with 400, and a request holding any of them is rejected
+      as a whole.
     - Decimals and numbers sent as text are rejected instead of being
       converted, because the examples use whole numbers only. Quantities with
       decimals would need a different type.
