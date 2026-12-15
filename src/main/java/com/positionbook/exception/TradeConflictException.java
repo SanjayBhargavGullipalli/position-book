@@ -1,6 +1,8 @@
 package com.positionbook.exception;
 
-/** An event that clashes with one already applied. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 public class TradeConflictException extends RuntimeException {
 
 	public TradeConflictException(String message) {

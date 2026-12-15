@@ -14,7 +14,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** Keeps everything in memory, as the problem statement requires. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @Repository
 public class InMemoryPositionBookRepository implements PositionBookRepository {
 

@@ -1,5 +1,7 @@
 package com.positionbook.model;
 
-/** An accepted event together with the position quantity it led to. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 public record AppliedEvent(TradeEvent event, long quantityAfter) {
 }

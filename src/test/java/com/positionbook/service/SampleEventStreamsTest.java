@@ -6,7 +6,9 @@ import static com.positionbook.model.TradeAction.BUY;
 import static com.positionbook.model.TradeAction.CANCEL;
 import static com.positionbook.model.TradeAction.SELL;
 
-/** The four sample event streams from the problem statement. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 class SampleEventStreamsTest extends ServiceTestSupport {
 
 	@Test

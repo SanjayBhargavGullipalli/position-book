@@ -10,7 +10,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.Set;
 
-/** BUY adds to a position and SELL takes from it. Each needs a new trade ID. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @Component
 public class BuySellHandler implements TradeEventHandler {
 

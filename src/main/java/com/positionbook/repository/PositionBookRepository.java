@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Storage of the position book.
+ * Implementations need not be thread safe: the service guards every call.
  *
- * <p>Implementations are not required to be thread safe: the service guards every call.
+ * @author Sanjay Bhargav Gullipalli
  */
 public interface PositionBookRepository {
 
@@ -25,7 +25,6 @@ public interface PositionBookRepository {
 
 	boolean isCancelled(long id);
 
-	/** Stores accepted events in order. */
 	void save(List<AppliedEvent> events);
 
 }

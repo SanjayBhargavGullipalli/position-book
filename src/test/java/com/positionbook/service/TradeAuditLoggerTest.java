@@ -15,6 +15,9 @@ import static com.positionbook.model.TradeAction.CANCEL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 class TradeAuditLoggerTest extends ServiceTestSupport {
 
 	private final Logger logger = (Logger) LoggerFactory.getLogger(TradeAuditLogger.class);

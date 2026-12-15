@@ -16,7 +16,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** A real service on an empty book, created again for every test. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 abstract class ServiceTestSupport {
 
 	protected final PositionBookService book = new PositionBookServiceImpl(new InMemoryPositionBookRepository(),

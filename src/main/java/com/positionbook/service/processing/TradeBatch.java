@@ -17,10 +17,10 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The changes one request would make, on top of what is already stored.
+ * The staged changes of one request. Nothing is stored until {@link #commit()}, which makes a
+ * request all or nothing.
  *
- * <p>Nothing reaches the repository until {@link #commit()}, which is what makes a request all or
- * nothing. Use one instance per request.
+ * @author Sanjay Bhargav Gullipalli
  */
 public class TradeBatch {
 
@@ -43,7 +43,6 @@ public class TradeBatch {
 		return stagedCancellations.contains(id) || repository.isCancelled(id);
 	}
 
-	/** Adds an event to the history and moves its position by {@code change}. */
 	void stage(TradeEvent event, long change) {
 		long before = stagedQuantities.computeIfAbsent(event.key(), repository::quantityOf);
 		long after;

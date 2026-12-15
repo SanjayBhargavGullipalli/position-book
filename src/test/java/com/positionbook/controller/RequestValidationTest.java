@@ -20,7 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Input that must be turned away before it reaches the business rules. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class RequestValidationTest {

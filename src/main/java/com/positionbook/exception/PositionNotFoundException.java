@@ -1,6 +1,8 @@
 package com.positionbook.exception;
 
-/** No event has been recorded for the account and security. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 public class PositionNotFoundException extends RuntimeException {
 
 	public PositionNotFoundException(String message) {

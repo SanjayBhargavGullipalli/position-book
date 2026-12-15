@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 /**
- * CANCEL reverses an earlier BUY or SELL.
+ * Only the trade ID counts: the other fields of a cancel are meaningless.
  *
- * <p>Only the trade ID counts: the other fields of a cancel are meaningless.
+ * @author Sanjay Bhargav Gullipalli
  */
 @Component
 public class CancelHandler implements TradeEventHandler {

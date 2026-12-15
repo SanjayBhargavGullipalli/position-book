@@ -22,8 +22,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Turns errors into RFC 9457 problem responses. The base class covers Spring's own errors,
- * such as an unsupported content type.
+ * @author Sanjay Bhargav Gullipalli
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -51,7 +50,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem(HttpStatus.INTERNAL_SERVER_ERROR, ErrorMessages.UNEXPECTED_ERROR);
 	}
 
-	/** A field or path value broke a validation rule. */
 	@Override
 	protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -62,7 +60,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return badRequest(ex, ErrorMessages.VALIDATION_FAILED, errors, headers, request);
 	}
 
-	/** The body could not be read, for example broken JSON or a value of the wrong type. */
 	@Override
 	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -85,7 +82,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static ProblemDetail problem(HttpStatus status, String detail) {
 		return ProblemDetail.forStatusAndDetail(status, detail);
 	}
-	
+
 	private static Stream<String> describe(ParameterValidationResult result) {
 		Integer index = result.getContainerIndex();
 		String name = result.getMethodParameter().getParameterName() + (index == null ? "" : "[" + index + "]");
@@ -95,7 +92,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		});
 	}
 
-	/** Names the field that could not be read, such as {@code events[0].quantity}. */
 	private static String describe(DatabindException ex) {
 		StringBuilder path = new StringBuilder("events");
 		ex.getPath().forEach(step -> path.append(step.getPropertyName() == null

@@ -8,7 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Everything the position book writes to the log, so the service stays about behaviour. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @Component
 public class TradeAuditLogger {
 
@@ -34,7 +36,6 @@ public class TradeAuditLogger {
 		log.debug("No position for {}/{}", key.account(), key.security());
 	}
 
-	/** A position and its drilldown, laid out as in the sample event streams. */
 	private static String describe(Position position) {
 		StringBuilder text = new StringBuilder("Position %s %s %d".formatted(
 				position.key().account(), position.key().security(), position.quantity()));

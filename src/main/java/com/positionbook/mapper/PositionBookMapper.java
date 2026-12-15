@@ -15,7 +15,9 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Translates between the API classes and the domain model, so neither depends on the other. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @Component
 public class PositionBookMapper {
 

@@ -1,5 +1,7 @@
 package com.positionbook.model;
 
-/** A position is identified by trading account and security together. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 public record PositionKey(String account, String security) {
 }
