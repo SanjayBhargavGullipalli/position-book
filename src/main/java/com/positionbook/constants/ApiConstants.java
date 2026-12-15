@@ -10,6 +10,8 @@ public final class ApiConstants {
 	public static final String POSITION_PATH = "/positions/{account}/{security}";
 
 	public static final String SWAGGER_ENDPOINT_ID = "swagger";
+	public static final String EVIDENCE_ENDPOINT_ID = "evidence";
+	public static final String EVIDENCE_PAGE = "evidence/test-evidence.html";
 	public static final String SWAGGER_UI_PATH = "/swagger-ui/index.html";
 	public static final String OPENAPI_DOCUMENT_PATH = "/v3/api-docs";
 

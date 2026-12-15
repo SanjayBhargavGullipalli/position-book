@@ -44,8 +44,8 @@ Design goals added for this solution:
  NFR8  Observability            Logs, plus health and metrics endpoints.
  NFR9  Maintainability          Layered code, with the API document
                                 generated from the code.
- NFR10 Security                 Only health, metrics and swagger are
-                                exposed by Actuator, and errors hide internal
+ NFR10 Security                 Only health, metrics, swagger and
+                                evidence are exposed by Actuator, and errors hide internal
                                 details.
 
 Out of scope: authentication, rate limiting, persistence, running more than one
@@ -155,6 +155,8 @@ Endpoint summary
 Other endpoints
 
   /actuator/swagger     HTML page linking to Swagger UI and the OpenAPI document
+  /actuator/evidence    HTML page with the test evidence: the four sample streams
+                        and the quantity and cancel rules, as run on the application
   /swagger-ui/index.html  Swagger UI, to try the API from a browser
   /v3/api-docs          OpenAPI document, generated from the code
   /actuator/health      Health check
@@ -271,7 +273,8 @@ TEST EVIDENCE
 -------------
 
 Results of running the sample streams on the running application, and the
-rules for quantities, are in docs/Test-Evidence.html
+rules for quantities, are shown at /actuator/evidence. The page is the file
+src/main/resources/evidence/test-evidence.html.
 
 "mvn verify" also writes the test results and coverage as HTML:
   target/reports/surefire.html        test results
