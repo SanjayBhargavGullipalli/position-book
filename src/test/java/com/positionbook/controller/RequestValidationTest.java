@@ -35,15 +35,15 @@ class RequestValidationTest {
 	/** Single quotes stand for double quotes, to keep the rows readable. */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '~', textBlock = """
-			{'action':'BUY','account':'A','security':'S','quantity':1}               | events[0].id: must not be null
-			{'id':0,'action':'BUY','account':'A','security':'S','quantity':1}        | events[0].id: must be greater than or equal to 1
-			{'id':1,'account':'A','security':'S','quantity':1}                       | events[0].action: must not be null
-			{'id':1,'action':'HOLD','account':'A','security':'S','quantity':1}       | events[0].action: is not valid
-			{'id':1,'action':'BUY','security':'S','quantity':1}                      | events[0].account: must not be null
-			{'id':1,'action':'BUY','account':'A','quantity':1}                       | events[0].security: must not be null
-			{'id':1,'action':'BUY','account':'A','security':'S','quantity':10.7}     | events[0].quantity: is not valid
-			{'id':1,'action':'BUY','account':'A','security':'S','quantity':'10'}     | events[0].quantity: is not valid
-			{'id':1,'action':'BUY','account':'A','security':'S','quantity':1,'x':1}  | events[0].x: is not valid
+			{'action':'BUY','account':'A','security':'S','quantity':1}               | events[0].correlationId: must not be null
+			{'correlationId':0,'action':'BUY','account':'A','security':'S','quantity':1}        | events[0].correlationId: must be greater than or equal to 1
+			{'correlationId':1,'account':'A','security':'S','quantity':1}                       | events[0].action: must not be null
+			{'correlationId':1,'action':'HOLD','account':'A','security':'S','quantity':1}       | events[0].action: is not valid
+			{'correlationId':1,'action':'BUY','security':'S','quantity':1}                      | events[0].account: must not be null
+			{'correlationId':1,'action':'BUY','account':'A','quantity':1}                       | events[0].security: must not be null
+			{'correlationId':1,'action':'BUY','account':'A','security':'S','quantity':10.7}     | events[0].quantity: is not valid
+			{'correlationId':1,'action':'BUY','account':'A','security':'S','quantity':'10'}     | events[0].quantity: is not valid
+			{'correlationId':1,'action':'BUY','account':'A','security':'S','quantity':1,'x':1}  | events[0].x: is not valid
 			null                                                                     | events[0]: must not be null
 			""")
 	void rejectsAnInvalidEvent(String event, String expectedError) throws Exception {
@@ -57,7 +57,7 @@ class RequestValidationTest {
 	@ValueSource(ints = {0, 1001})
 	void limitsTheNumberOfEvents(int count) throws Exception {
 		String event = """
-				{"id":1,"action":"BUY","account":"A","security":"S","quantity":1}""";
+				{"correlationId":1,"action":"BUY","account":"A","security":"S","quantity":1}""";
 
 		send("[" + String.join(",", Collections.nCopies(count, event)) + "]")
 				.andExpect(status().isBadRequest())
@@ -66,9 +66,9 @@ class RequestValidationTest {
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', textBlock = """
-			[{"id":                                  | Request body is not a valid list of trade events
-			{"id":1}                                 | Request body is not a valid list of trade events
-			[{"id":1,"quantity":99999999999999999999}] | Request body is not a valid list of trade events
+			[{"correlationId":                                  | Request body is not a valid list of trade events
+			{"correlationId":1}                                 | Request body is not a valid list of trade events
+			[{"correlationId":1,"quantity":99999999999999999999}] | Request body is not a valid list of trade events
 			""")
 	void rejectsAnUnreadableBody(String body, String detail) throws Exception {
 		send(body)

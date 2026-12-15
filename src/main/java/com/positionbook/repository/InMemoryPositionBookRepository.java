@@ -31,6 +31,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	private final Map<PositionKey, Ledger> ledgers = new HashMap<>();
 	private final Map<Long, TradeEvent> trades = new HashMap<>();
 	private final Set<Long> cancelledIds = new HashSet<>();
+	private long nextSequence = 1;
 
 	@Override
 	public Optional<Position> findPosition(PositionKey key) {
@@ -45,13 +46,18 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	}
 
 	@Override
-	public Optional<TradeEvent> findTrade(long id) {
-		return Optional.ofNullable(trades.get(id));
+	public Optional<TradeEvent> findTrade(long correlationId) {
+		return Optional.ofNullable(trades.get(correlationId));
 	}
 
 	@Override
-	public boolean isCancelled(long id) {
-		return cancelledIds.contains(id);
+	public boolean isCancelled(long correlationId) {
+		return cancelledIds.contains(correlationId);
+	}
+
+	@Override
+	public long nextSequence() {
+		return nextSequence;
 	}
 
 	@Override
@@ -62,13 +68,14 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	private void save(AppliedEvent applied) {
 		TradeEvent event = applied.event();
 		if (event.action() == TradeAction.CANCEL) {
-			cancelledIds.add(event.id());
+			cancelledIds.add(event.correlationId());
 		} else {
-			trades.put(event.id(), event);
+			trades.put(event.correlationId(), event);
 		}
 		Ledger ledger = ledgers.computeIfAbsent(event.key(), key -> new Ledger());
 		ledger.quantity = applied.quantityAfter();
 		ledger.events.add(event);
+		nextSequence = event.sequence() + 1;
 	}
 
 }

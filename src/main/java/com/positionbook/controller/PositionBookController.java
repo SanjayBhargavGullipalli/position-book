@@ -1,13 +1,19 @@
 package com.positionbook.controller;
 
+import com.positionbook.api.PositionDto;
+import com.positionbook.api.ProblemDto;
+import com.positionbook.api.TradeEventRequestDto;
+import com.positionbook.api.TradeEventsResponseDto;
 import com.positionbook.constants.ApiConstants;
-import com.positionbook.api.generated.PositionDto;
-import com.positionbook.api.generated.TradeEventRequestDto;
-import com.positionbook.api.generated.TradeEventsResponseDto;
 import com.positionbook.mapper.PositionBookMapper;
 import com.positionbook.model.BatchResult;
 import com.positionbook.model.PositionKey;
 import com.positionbook.service.PositionBookService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -26,6 +32,7 @@ import java.util.List;
  * @author Sanjay Bhargav Gullipalli
  */
 @RestController
+@Tag(name = "Position Book")
 @RequestMapping(ApiConstants.BASE_PATH)
 public class PositionBookController {
 
@@ -38,6 +45,14 @@ public class PositionBookController {
 		this.mapper = mapper;
 	}
 
+	@Operation(operationId = "processTradeEvents", summary = "Apply a batch of trade events, in order, all or nothing",
+			description = "At most 1,000 events, so one request cannot hold the book's lock for long. "
+					+ "The response holds every position the request touched, with its events.")
+	@ApiResponse(responseCode = "200", description = "Every event was applied")
+	@ApiResponse(responseCode = "400", description = "An event is invalid. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "409", description = "A correlation ID was already used, or a trade was already cancelled. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "415", description = "The body is not application/json", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
 	@PostMapping(path = ApiConstants.TRADE_EVENTS_PATH, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	public TradeEventsResponseDto processTradeEvents(
@@ -46,6 +61,11 @@ public class PositionBookController {
 		return mapper.toResponse(result.positions());
 	}
 
+	@Operation(operationId = "getPosition", summary = "Get the position for an account and security, with its events")
+	@ApiResponse(responseCode = "200", description = "The position")
+	@ApiResponse(responseCode = "400", description = "The account or security is not valid", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "404", description = "No event has been recorded for that account and security", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
 	@GetMapping(path = ApiConstants.POSITION_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
 	public PositionDto getPosition(
 			@PathVariable @Pattern(regexp = ApiConstants.IDENTIFIER_PATTERN) String account,

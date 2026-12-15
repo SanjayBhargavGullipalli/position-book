@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 /**
- * Only the trade ID counts: the other fields of a cancel are meaningless.
+ * Only the correlation ID counts: the other fields of a cancel are meaningless.
  *
  * @author Sanjay Bhargav Gullipalli
  */
@@ -25,13 +25,13 @@ public class CancelHandler implements TradeEventHandler {
 
 	@Override
 	public void handle(TradeRequest request, TradeBatch batch) {
-		long id = request.id();
+		long id = request.correlationId();
 		TradeEvent original = batch.findTrade(id).orElseThrow(
 				() -> new InvalidTradeException(ErrorMessages.NO_TRADE_TO_CANCEL.formatted(id)));
 		if (batch.isCancelled(id)) {
 			throw new TradeConflictException(ErrorMessages.TRADE_ALREADY_CANCELLED.formatted(id));
 		}
-		batch.stage(new TradeEvent(id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
+		batch.stage(new TradeEvent(batch.nextSequence(), id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
 	}
 
 }

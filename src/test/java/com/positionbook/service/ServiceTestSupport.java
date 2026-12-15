@@ -36,7 +36,7 @@ abstract class ServiceTestSupport {
 		return book.getPosition(new PositionKey(account, security));
 	}
 
-	/** Each history entry reads "id action quantity". */
+	/** Each history entry reads "correlationId action quantity". */
 	protected void assertPosition(String account, String security, long quantity, String... history) {
 		Position position = position(account, security);
 		assertThat(position.quantity()).isEqualTo(quantity);
@@ -48,7 +48,7 @@ abstract class ServiceTestSupport {
 	}
 
 	private static String summary(TradeEvent event) {
-		return event.id() + " " + event.action() + " " + event.quantity();
+		return event.correlationId() + " " + event.action() + " " + event.quantity();
 	}
 
 }

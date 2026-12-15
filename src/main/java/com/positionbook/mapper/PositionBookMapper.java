@@ -1,10 +1,10 @@
 package com.positionbook.mapper;
 
-import com.positionbook.api.generated.ActionDto;
-import com.positionbook.api.generated.PositionDto;
-import com.positionbook.api.generated.TradeEventDto;
-import com.positionbook.api.generated.TradeEventRequestDto;
-import com.positionbook.api.generated.TradeEventsResponseDto;
+import com.positionbook.api.ActionDto;
+import com.positionbook.api.PositionDto;
+import com.positionbook.api.TradeEventDto;
+import com.positionbook.api.TradeEventRequestDto;
+import com.positionbook.api.TradeEventsResponseDto;
 import com.positionbook.model.Position;
 import com.positionbook.model.PositionKey;
 import com.positionbook.model.TradeAction;
@@ -35,12 +35,12 @@ public class PositionBookMapper {
 	}
 
 	private TradeRequest toRequest(TradeEventRequestDto event) {
-		return new TradeRequest(event.getId(), TradeAction.valueOf(event.getAction().name()),
-				new PositionKey(event.getAccount(), event.getSecurity()), event.getQuantity());
+		return new TradeRequest(event.correlationId(), TradeAction.valueOf(event.action().name()),
+				new PositionKey(event.account(), event.security()), event.quantity());
 	}
 
 	private TradeEventDto toDto(TradeEvent event) {
-		return new TradeEventDto(event.id(), ActionDto.valueOf(event.action().name()), event.key().account(),
+		return new TradeEventDto(event.sequence(), event.correlationId(), ActionDto.valueOf(event.action().name()), event.key().account(),
 				event.key().security(), event.quantity());
 	}
 

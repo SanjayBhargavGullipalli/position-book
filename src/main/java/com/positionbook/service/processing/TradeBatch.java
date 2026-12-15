@@ -30,9 +30,15 @@ public class TradeBatch {
 	private final Set<Long> stagedCancellations = new HashSet<>();
 	private final Map<PositionKey, Long> stagedQuantities = new HashMap<>();
 	private final List<AppliedEvent> stagedEvents = new ArrayList<>();
+	private final long firstSequence;
 
 	public TradeBatch(PositionBookRepository repository) {
 		this.repository = repository;
+		this.firstSequence = repository.nextSequence();
+	}
+
+	long nextSequence() {
+		return firstSequence + stagedEvents.size();
 	}
 
 	Optional<TradeEvent> findTrade(long id) {
@@ -49,12 +55,12 @@ public class TradeBatch {
 		try {
 			after = Math.addExact(before, change);
 		} catch (ArithmeticException e) {
-			throw new InvalidTradeException(ErrorMessages.QUANTITY_OVERFLOW.formatted(event.id()));
+			throw new InvalidTradeException(ErrorMessages.QUANTITY_OVERFLOW.formatted(event.correlationId()));
 		}
 		if (event.action() == TradeAction.CANCEL) {
-			stagedCancellations.add(event.id());
+			stagedCancellations.add(event.correlationId());
 		} else {
-			stagedTrades.put(event.id(), event);
+			stagedTrades.put(event.correlationId(), event);
 		}
 		stagedQuantities.put(event.key(), after);
 		stagedEvents.add(new AppliedEvent(event, after));

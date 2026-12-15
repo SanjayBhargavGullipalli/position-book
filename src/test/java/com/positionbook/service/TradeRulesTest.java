@@ -5,11 +5,11 @@ import com.positionbook.exception.TradeConflictException;
 import com.positionbook.model.BatchResult;
 import com.positionbook.model.Position;
 import com.positionbook.model.PositionKey;
+import com.positionbook.model.TradeAction;
 import com.positionbook.model.TradeRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,10 +33,20 @@ class TradeRulesTest extends ServiceTestSupport {
 	}
 
 	@ParameterizedTest
-	@NullSource
-	@ValueSource(longs = {0, -5})
-	void buyNeedsAPositiveQuantity(Long quantity) {
-		TradeRequest request = new TradeRequest(1, BUY, new PositionKey("ACC1", "SEC1"), quantity);
+	@EnumSource(value = TradeAction.class, names = {"BUY", "SELL"})
+	void buyAndSellNeedAQuantity(TradeAction action) {
+		assertQuantityRejected(action, null);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = TradeAction.class, names = {"BUY", "SELL"})
+	void buyAndSellRejectZeroAndNegativeQuantities(TradeAction action) {
+		assertQuantityRejected(action, 0L);
+		assertQuantityRejected(action, -5L);
+	}
+
+	private void assertQuantityRejected(TradeAction action, Long quantity) {
+		TradeRequest request = new TradeRequest(1, action, new PositionKey("ACC1", "SEC1"), quantity);
 
 		assertThatThrownBy(() -> apply(request))
 				.isInstanceOf(InvalidTradeException.class)

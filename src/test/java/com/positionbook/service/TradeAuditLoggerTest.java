@@ -43,9 +43,9 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 		apply(event(1, BUY, "ACC1", "SEC1", 100));
 
 		assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-				"Trade 1 BUY 100 on ACC1/SEC1, position now 100",
+				"Event 1 (correlation id 1) BUY 100 on ACC1/SEC1, position now 100",
 				"Applied 1 trade events",
-				"Position ACC1 SEC1 100" + System.lineSeparator() + "    [id: 1, BUY, ACC1, SEC1, 100]");
+				"Position ACC1 SEC1 100" + System.lineSeparator() + "    [seq: 1, correlation id: 1, BUY, ACC1, SEC1, 100]");
 	}
 
 	@Test
@@ -66,7 +66,7 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 		assertThat(appender.list).singleElement().satisfies(entry -> {
 			assertThat(entry.getLevel()).isEqualTo(Level.WARN);
 			assertThat(entry.getFormattedMessage())
-					.isEqualTo("Rejected batch of 1 trade events: Trade id 9: there is no trade to cancel");
+					.isEqualTo("Rejected batch of 1 trade events: Correlation id 9: there is no trade to cancel");
 		});
 	}
 
