@@ -21,8 +21,8 @@ class ActuatorExposureTest {
 	private MockMvc mvc;
 
 	@ParameterizedTest
-	@CsvSource({"health,200", "metrics,200", "env,404", "heapdump,404", "beans,404"})
-	void exposesOnlyHealthAndMetrics(String endpoint, int expectedStatus) throws Exception {
+	@CsvSource({"health,200", "metrics,200", "swagger,200", "env,404", "heapdump,404", "beans,404"})
+	void exposesOnlyHealthMetricsAndSwagger(String endpoint, int expectedStatus) throws Exception {
 		mvc.perform(get("/actuator/" + endpoint))
 				.andExpect(status().is(expectedStatus));
 	}

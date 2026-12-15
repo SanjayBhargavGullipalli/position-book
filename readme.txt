@@ -16,7 +16,7 @@ From the problem statement:
 
  FR1  Process BUY trade events, adding to the position.
  FR2  Process SELL trade events, taking from the position.
- FR3  Process CANCEL events, reversing the trade with the same event ID.
+ FR3  Process CANCEL events, reversing the trade with the same correlation ID.
  FR4  Keep one position per trading account and security.
  FR5  Keep the details of all events behind each position.
  FR6  Retrieve a position by trading account and security, through a REST API.
@@ -66,14 +66,23 @@ Processing events
   position the request touched is returned with its events, like the output in
   the examples.
 
-Trade IDs and cancels
-- A BUY or SELL needs an unused trade ID, so a retried request cannot count a
-  trade twice.
-- A CANCEL uses only the trade ID, because its other fields are meaningless.
+Correlation IDs, sequence numbers and cancels
+- The ID sent with each event is a correlation ID. It is chosen by the client,
+  kept exactly as sent and never rewritten, so it can be used to trace an
+  event back to the system that sent it.
+- The key of an event inside the position book is a sequence number, assigned
+  by the server in the order events are applied (1, 2, 3 and so on, with no
+  gaps). Trades are assumed to arrive one after another, as this is not a
+  high frequency system, so one number per event is enough to give a total order.
+- A BUY or SELL needs an unused correlation ID, so a retried request cannot
+  count a trade twice.
+- A CANCEL uses only the correlation ID, because its other fields are
+  meaningless.
 - A cancel for an unknown ID is rejected (400), as is a second cancel of the
   same trade (409).
 - A cancelled trade stays in the history, followed by the CANCEL with
-  quantity 0.
+  quantity 0. Each event in the response carries its sequence and its
+  correlation ID.
 
 Security and traffic control
 - Authentication and rate limiting are not implemented in the application. They
@@ -107,10 +116,12 @@ WHAT HAS BEEN DONE
 ------------------
 
  1. Project setup: Maven project generated with Spring Initializr.
- 2. API contract first: both endpoints and their errors are described in
-    src/main/resources/swagger/json/position_book_swaggerv1.json
- 3. Generated classes: openapi-generator-maven-plugin creates the request and
-    response classes from that file.
+ 2. API classes: the request and response classes are written by hand in the
+    api package, with validation rules and OpenAPI annotations. The service
+    owns the API, so the code is the source of truth.
+ 3. API document: springdoc generates the OpenAPI document from the controller
+    and those classes, at /v3/api-docs. A test checks what it promises, so the
+    document cannot drift from the code. The version comes from the pom.
  4. Layered design: controller, mapper, service, business rules, repository and
     domain model are separate.
  5. Business logic: one handler covers BUY and SELL, another covers CANCEL.
@@ -131,7 +142,9 @@ WHAT HAS BEEN DONE
     requests are now limited while they are read. Memory grew with each unknown
     URL, so static file handling is switched off. Heap use then stayed flat.
 
-Spring Boot Actuator is included, with only health and metrics exposed.
+Spring Boot Actuator is included, with only health, metrics and swagger exposed.
+The swagger endpoint, at /actuator/swagger, is an HTML page that links to Swagger UI
+(/swagger-ui/index.html) and to the generated OpenAPI document (/v3/api-docs).
 
 
 API
@@ -146,9 +159,9 @@ GET /api/v1/positions/{account}/{security}
 Example request:
 
   [
-    {"id":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-    {"id":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
-    {"id":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+    {"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+    {"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+    {"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
   ]
 
 After these events, the position for ACC1 / SEC1 is 5.
@@ -157,6 +170,9 @@ After these events, the position for ACC1 / SEC1 is 5.
 CODE LAYOUT (src/main/java/com/positionbook)
 --------------------------------------------
 
+  api/                  request and response classes, with OpenAPI annotations
+  config/               API document title and version
+  actuator/             the HTML page at /actuator/swagger
   constants/            API paths, limits and error messages
   controller/           HTTP endpoints and input validation
   mapper/               converts between API classes and the domain model
@@ -172,7 +188,12 @@ A request flows from controller to service to handler to repository.
 TEST EVIDENCE
 -------------
 
-Results of running the sample streams by hand are in docs/Test-Evidence.docx
+Results of running the sample streams on the running application, and the
+rules for quantities, are in docs/Test-Evidence.html
+
+"mvn verify" also writes the test results and coverage as HTML:
+  target/reports/surefire.html        test results
+  target/site/jacoco/index.html       coverage
 
 
 KNOWN LIMITS

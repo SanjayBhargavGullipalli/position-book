@@ -9,6 +9,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -31,13 +32,15 @@ class PositionBookApiTest {
 	@DirtiesContext
 	void appliesTradeEventsAndReturnsThePosition() throws Exception {
 		send("""
-				[{"id":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-				 {"id":21,"action":"CANCEL","account":"ACC1","security":"SEC1"},
-				 {"id":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}]""")
+				[{"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+				 {"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1"},
+				 {"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}]""")
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.positions.length()").value(1))
 				.andExpect(jsonPath("$.positions[0].quantity").value(5))
-				.andExpect(jsonPath("$.positions[0].events[1].action").value("CANCEL"));
+				.andExpect(jsonPath("$.positions[0].events[1].action").value("CANCEL"))
+				.andExpect(jsonPath("$.positions[0].events[*].sequence").value(contains(1, 2, 3)))
+				.andExpect(jsonPath("$.positions[0].events[*].correlationId").value(contains(21, 21, 22)));
 
 		mvc.perform(get("/api/v1/positions/ACC1/SEC1"))
 				.andExpect(status().isOk())
@@ -49,23 +52,23 @@ class PositionBookApiTest {
 
 	@Test
 	@DirtiesContext
-	void reportsAReusedTradeIdAsAConflict() throws Exception {
+	void reportsAReusedCorrelationIdAsAConflict() throws Exception {
 		String buy = """
-				[{"id":1,"action":"BUY","account":"ACC1","security":"SEC1","quantity":1}]""";
+				[{"correlationId":1,"action":"BUY","account":"ACC1","security":"SEC1","quantity":1}]""";
 		send(buy).andExpect(status().isOk());
 
 		send(buy)
 				.andExpect(status().isConflict())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.detail").value("Trade id 1 has already been used"));
+				.andExpect(jsonPath("$.detail").value("Correlation id 1 has already been used"));
 	}
 
 	@Test
 	void reportsACancelWithoutATrade() throws Exception {
 		send("""
-				[{"id":999,"action":"CANCEL","account":"ACC1","security":"SEC1"}]""")
+				[{"correlationId":999,"action":"CANCEL","account":"ACC1","security":"SEC1"}]""")
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.detail").value("Trade id 999: there is no trade to cancel"));
+				.andExpect(jsonPath("$.detail").value("Correlation id 999: there is no trade to cancel"));
 	}
 
 	@Test

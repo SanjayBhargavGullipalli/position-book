@@ -15,7 +15,7 @@ import static com.positionbook.model.TradeAction.SELL;
 class CancelTradeTest extends ServiceTestSupport {
 
 	@Test
-	void usesOnlyTheTradeId() {
+	void usesOnlyTheCorrelationId() {
 		apply(event(1, BUY, "ACC1", "SEC1", 100));
 
 		apply(event(1, CANCEL, "OTHER", "OTHER", 999));
@@ -55,7 +55,7 @@ class CancelTradeTest extends ServiceTestSupport {
 	}
 
 	@Test
-	void doesNotFreeTheTradeId() {
+	void doesNotFreeTheCorrelationId() {
 		apply(event(1, BUY, "ACC1", "SEC1", 100), event(1, CANCEL, "ACC1", "SEC1", 0));
 
 		assertThatThrownBy(() -> apply(event(1, BUY, "ACC1", "SEC1", 100)))

@@ -20,10 +20,13 @@ public interface PositionBookRepository {
 	/** The current quantity, or zero if there is no position yet. */
 	long quantityOf(PositionKey key);
 
-	/** The BUY or SELL with this ID, whether or not it was cancelled later. */
-	Optional<TradeEvent> findTrade(long id);
+	/** The BUY or SELL with this correlation ID, whether or not it was cancelled later. */
+	Optional<TradeEvent> findTrade(long correlationId);
 
-	boolean isCancelled(long id);
+	boolean isCancelled(long correlationId);
+
+	/** The sequence the next saved event gets. Sequences start at 1 and have no gaps. */
+	long nextSequence();
 
 	void save(List<AppliedEvent> events);
 

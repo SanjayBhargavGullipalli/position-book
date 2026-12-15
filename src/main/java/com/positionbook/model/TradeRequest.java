@@ -5,5 +5,5 @@ package com.positionbook.model;
  *
  * @author Sanjay Bhargav Gullipalli
  */
-public record TradeRequest(long id, TradeAction action, PositionKey key, Long quantity) {
+public record TradeRequest(long correlationId, TradeAction action, PositionKey key, Long quantity) {
 }
