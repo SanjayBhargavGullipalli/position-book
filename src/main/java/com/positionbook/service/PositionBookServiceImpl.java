@@ -1,5 +1,6 @@
 package com.positionbook.service;
 
+import com.positionbook.constants.ErrorMessages;
 import com.positionbook.exception.InvalidTradeException;
 import com.positionbook.exception.PositionNotFoundException;
 import com.positionbook.exception.TradeConflictException;
@@ -19,10 +20,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Coordinates a request: locking, dispatching each event to its handler, and logging.
+ * Writing and reading hold the same lock, so a reader never sees half a request. Logging happens
+ * after the lock is released.
  *
- * <p>Writing and reading hold the same lock, so a batch is applied as one unit and a reader never
- * sees it half done. Events are logged after the lock is released.
+ * @author Sanjay Bhargav Gullipalli
  */
 @Service
 public class PositionBookServiceImpl implements PositionBookService {
@@ -62,7 +63,7 @@ public class PositionBookServiceImpl implements PositionBookService {
 			return repository.findPosition(key).orElseThrow(() -> {
 				auditLogger.notFound(key);
 				return new PositionNotFoundException(
-						"No position for account " + key.account() + " and security " + key.security());
+						ErrorMessages.POSITION_NOT_FOUND.formatted(key.account(), key.security()));
 			});
 		}
 	}

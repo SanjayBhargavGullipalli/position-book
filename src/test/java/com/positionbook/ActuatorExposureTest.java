@@ -10,7 +10,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Guards against an Actuator endpoint being opened by accident. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class ActuatorExposureTest {

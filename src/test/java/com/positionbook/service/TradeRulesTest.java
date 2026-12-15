@@ -18,6 +18,9 @@ import static com.positionbook.model.TradeAction.BUY;
 import static com.positionbook.model.TradeAction.CANCEL;
 import static com.positionbook.model.TradeAction.SELL;
 
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 class TradeRulesTest extends ServiceTestSupport {
 
 	@Test

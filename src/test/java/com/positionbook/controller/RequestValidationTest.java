@@ -20,7 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Input that must be turned away before it reaches the business rules. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class RequestValidationTest {
@@ -36,12 +38,12 @@ class RequestValidationTest {
 			{'action':'BUY','account':'A','security':'S','quantity':1}               | events[0].id: must not be null
 			{'id':0,'action':'BUY','account':'A','security':'S','quantity':1}        | events[0].id: must be greater than or equal to 1
 			{'id':1,'account':'A','security':'S','quantity':1}                       | events[0].action: must not be null
-			{'id':1,'action':'HOLD','account':'A','security':'S','quantity':1}       | events[0].action: must be BUY, SELL or CANCEL
+			{'id':1,'action':'HOLD','account':'A','security':'S','quantity':1}       | events[0].action: is not valid
 			{'id':1,'action':'BUY','security':'S','quantity':1}                      | events[0].account: must not be null
 			{'id':1,'action':'BUY','account':'A','quantity':1}                       | events[0].security: must not be null
-			{'id':1,'action':'BUY','account':'A','security':'S','quantity':10.7}     | events[0].quantity: has an invalid value
-			{'id':1,'action':'BUY','account':'A','security':'S','quantity':'10'}     | events[0].quantity: has an invalid value
-			{'id':1,'action':'BUY','account':'A','security':'S','quantity':1,'x':1}  | events[0].x: unknown field
+			{'id':1,'action':'BUY','account':'A','security':'S','quantity':10.7}     | events[0].quantity: is not valid
+			{'id':1,'action':'BUY','account':'A','security':'S','quantity':'10'}     | events[0].quantity: is not valid
+			{'id':1,'action':'BUY','account':'A','security':'S','quantity':1,'x':1}  | events[0].x: is not valid
 			null                                                                     | events[0]: must not be null
 			""")
 	void rejectsAnInvalidEvent(String event, String expectedError) throws Exception {
@@ -64,9 +66,9 @@ class RequestValidationTest {
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', textBlock = """
-			[{"id":                                  | Request body is not valid JSON
-			{"id":1}                                 | Request body must be a list of trade events
-			[{"id":1,"quantity":99999999999999999999}] | A number is out of range
+			[{"id":                                  | Request body is not a valid list of trade events
+			{"id":1}                                 | Request body is not a valid list of trade events
+			[{"id":1,"quantity":99999999999999999999}] | Request body is not a valid list of trade events
 			""")
 	void rejectsAnUnreadableBody(String body, String detail) throws Exception {
 		send(body)
@@ -74,11 +76,27 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.detail").value(detail));
 	}
 
+	/** Without a limit while reading, a request like this exhausts the memory. */
+	@Test
+	void stopsReadingAnOversizedRequest() throws Exception {
+		send("[" + String.join(",", Collections.nCopies(100_000, "{}")) + "]")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Request body is not a valid list of trade events"))
+				.andExpect(jsonPath("$.errors").doesNotExist());
+	}
+
+	@Test
+	void reportsAnUnknownUrl() throws Exception {
+		mvc.perform(get("/api/v1/nothing"))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+	}
+
 	@Test
 	void rejectsAMissingBody() throws Exception {
 		send("")
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.detail").value("Request body must be a list of trade events"));
+				.andExpect(jsonPath("$.detail").value("Request body is not a valid list of trade events"));
 	}
 
 	@Test

@@ -8,6 +8,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 class HandlerRegistrationTest {
 
 	@Test

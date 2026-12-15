@@ -1,5 +1,6 @@
 package com.positionbook.service.processing;
 
+import com.positionbook.constants.ErrorMessages;
 import com.positionbook.exception.InvalidTradeException;
 import com.positionbook.model.AppliedEvent;
 import com.positionbook.model.PositionKey;
@@ -16,10 +17,10 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The changes one request would make, on top of what is already stored.
+ * The staged changes of one request. Nothing is stored until {@link #commit()}, which makes a
+ * request all or nothing.
  *
- * <p>Nothing reaches the repository until {@link #commit()}, which is what makes a request all or
- * nothing. Use one instance per request.
+ * @author Sanjay Bhargav Gullipalli
  */
 public class TradeBatch {
 
@@ -42,14 +43,13 @@ public class TradeBatch {
 		return stagedCancellations.contains(id) || repository.isCancelled(id);
 	}
 
-	/** Adds an event to the history and moves its position by {@code change}. */
 	void stage(TradeEvent event, long change) {
 		long before = stagedQuantities.computeIfAbsent(event.key(), repository::quantityOf);
 		long after;
 		try {
 			after = Math.addExact(before, change);
 		} catch (ArithmeticException e) {
-			throw new InvalidTradeException("Trade id " + event.id() + ": position quantity overflow");
+			throw new InvalidTradeException(ErrorMessages.QUANTITY_OVERFLOW.formatted(event.id()));
 		}
 		if (event.action() == TradeAction.CANCEL) {
 			stagedCancellations.add(event.id());

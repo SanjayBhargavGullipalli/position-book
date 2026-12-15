@@ -64,7 +64,7 @@
                   "title": "Bad Request",
                   "status": 400,
                   "detail": "Validation failed",
-                  "errors": [ "events[0].action: must be BUY, SELL or CANCEL" ]
+                  "errors": [ "events[0].action: is not valid" ]
                 }
               }
             }

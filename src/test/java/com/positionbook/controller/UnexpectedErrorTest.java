@@ -18,7 +18,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** A bug in the service must give a 500 that reveals nothing internal. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @WebMvcTest(PositionBookController.class)
 @Import(PositionBookMapper.class)
 class UnexpectedErrorTest {

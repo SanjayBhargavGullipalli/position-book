@@ -15,7 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Both endpoints over HTTP: successful use and business errors. */
+/**
+ * @author Sanjay Bhargav Gullipalli
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class PositionBookApiTest {

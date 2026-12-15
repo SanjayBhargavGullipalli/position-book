@@ -31,7 +31,7 @@ From the problem statement:
  NFR2  In memory storage        No database or files for position data.
  NFR3  Input validation         Invalid requests get a 400 or 415 with a
                                 reason, and change nothing.
- NFR4  High test coverage       About 98% of lines and branches, enforced by
+ NFR4  High test coverage       About 99% of lines, 100% of branches, enforced by
                                 the build.
 
 Design goals added for this solution:
@@ -56,9 +56,12 @@ ASSUMPTIONS AND RATIONALE
 
 Processing events
 - A request holds 1 to 1,000 events, because the examples are event streams.
+  A request body that is far larger is rejected before it is fully read.
   The upper limit stops one request from holding the lock for long.
 - Events are applied in order, and either all of them or none. A client never
-  has to work out which half of a request was applied.
+  has to work out which half of a request was applied. If any one event is
+  invalid, the whole request is rejected and the valid events in it are not
+  applied either.
 - The problem statement defines no response for processing events, so every
   position the request touched is returned with its events, like the output in
   the examples.
@@ -77,8 +80,16 @@ Security and traffic control
   are assumed to be handled by the API gateway or load balancer in front of it.
 
 Quantities and identifiers
-- A BUY or SELL needs a whole quantity of 1 or more. Decimals and numbers sent
-  as text are rejected instead of being converted.
+- The problem statement gives no minimum quantity. A BUY or SELL needs a whole
+  quantity of 1 or more. The reasons:
+    - Zero trades nothing and would only add a meaningless line to the history.
+    - A negative quantity would make BUY -50 act as a SELL of 50, giving two
+      ways to say the same thing. The direction comes only from the action,
+      and a SELL is how a position is reduced.
+    - Decimals and numbers sent as text are rejected instead of being
+      converted, because the examples use whole numbers only. Quantities with
+      decimals would need a different type.
+  A CANCEL needs no quantity, because its quantity is meaningless.
 - Selling more than is held is allowed, so a position can be negative. This is
   a short position, which is normal for an investment bank. Permission to short
   is assumed to be checked before a trade reaches the position book. It also
@@ -105,13 +116,17 @@ WHAT HAS BEEN DONE
     Unexpected errors give a generic message, and the detail is logged.
  7. Tests: unit and API tests cover the four sample event streams, cancel and
     trade rules, input validation and concurrent requests.
- 8. Coverage: JaCoCo measures about 98% for lines and branches. The build fails
+ 8. Coverage: JaCoCo measures about 99% for lines and 100% for branches. The build fails
     below 95% for lines or 90% for branches.
  9. Logging: each applied trade, the resulting position with its drilldown, and
     the reason for a rejected request.
 10. Performance: a constant time history snapshot replaced a full copy made
     while holding the lock. In a simple benchmark, a write at 100,000 events
     went from about 268 to 2 microseconds.
+11. Leak check: under repeated load with a 256 MB heap, two problems were found
+    and fixed. A single 293 KB request ran the application out of memory, so
+    requests are now limited while they are read. Memory grew with each unknown
+    URL, so static file handling is switched off. Heap use then stayed flat.
 
 Spring Boot Actuator is included, with only health and metrics exposed.
 
@@ -139,6 +154,7 @@ After these events, the position for ACC1 / SEC1 is 5.
 CODE LAYOUT (src/main/java/com/positionbook)
 --------------------------------------------
 
+  constants/            API paths, limits and error messages
   controller/           HTTP endpoints and input validation
   mapper/               converts between API classes and the domain model
   service/              locking and logging
@@ -164,7 +180,32 @@ KNOWN LIMITS
 - The DEBUG log prints that history too. For heavier use, com.positionbook
   should be set to INFO.
 - One lock serialises all requests. It is simple and makes each request atomic.
-- History is kept without limit and is lost on restart, and the application
-  runs as a single instance.
+- History is kept without limit, at about 240 bytes per trade, and is lost on
+  restart. The application runs as a single instance.
 - The application has no authentication or rate limiting of its own, so it
   should not be exposed directly to clients.
+
+
+CHECKING MEMORY AND REQUEST LIMITS
+----------------------------------
+
+Start the application with a small heap:
+
+  mvn clean package
+  java -Xmx256m -jar target/position-book-0.0.1-SNAPSHOT.jar
+
+Measure memory and threads from a second terminal, before and after sending
+load. "jps -l" shows the process ID (pid) of the jar.
+
+  jps -l
+  jcmd <pid> GC.run
+  jcmd <pid> GC.heap_info
+  jcmd <pid> Thread.print
+  jcmd <pid> GC.class_histogram
+
+Check that an oversized request is rejected (Git Bash). The expected result is
+status 400 and a short message.
+
+  python -c "print('[' + ','.join(['{}'] * 100000) + ']')" > big.json
+  curl -s -w ' [%{http_code}]\n' -H 'Content-Type: application/json' --data-binary @big.json http://localhost:8080/api/v1/trade-events
+  rm big.json
