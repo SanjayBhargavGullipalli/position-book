@@ -13,6 +13,31 @@
 	<version>1.0.0</version>
 	<name>position-book</name>
 	<description>Position Book application</description>
+	<url>https://github.com/SanjayBhargavGullipalli/position-book</url>
+	<scm>
+		<connection>scm:git:https://github.com/SanjayBhargavGullipalli/position-book.git</connection>
+		<developerConnection>scm:git:https://github.com/SanjayBhargavGullipalli/position-book.git</developerConnection>
+		<url>https://github.com/SanjayBhargavGullipalli/position-book</url>
+	</scm>
+	<!-- Dependencies and plugins are downloaded from Maven Central, over HTTPS. -->
+	<repositories>
+		<repository>
+			<id>central</id>
+			<url>https://repo.maven.apache.org/maven2</url>
+			<snapshots>
+				<enabled>false</enabled>
+			</snapshots>
+		</repository>
+	</repositories>
+	<pluginRepositories>
+		<pluginRepository>
+			<id>central</id>
+			<url>https://repo.maven.apache.org/maven2</url>
+			<snapshots>
+				<enabled>false</enabled>
+			</snapshots>
+		</pluginRepository>
+	</pluginRepositories>
 	<properties>
 		<java.version>21</java.version>
 		<springdoc.version>3.3.0</springdoc.version>

@@ -42,10 +42,11 @@ Design goals added for this solution:
  NFR7  Performance              Time holding the lock does not grow with the
                                 history. Response size still does.
  NFR8  Observability            Logs, plus health and metrics endpoints.
- NFR9  Maintainability          Layered code, with the API contract as the
-                                source of the request and response classes.
- NFR10 Security                 Only health and metrics are exposed by
-                                Actuator, and errors hide internal details.
+ NFR9  Maintainability          Layered code, with the API document
+                                generated from the code.
+ NFR10 Security                 Only health, metrics and swagger are
+                                exposed by Actuator, and errors hide internal
+                                details.
 
 Out of scope: authentication, rate limiting, persistence, running more than one
 instance, and limits on how much history is kept.
@@ -55,9 +56,9 @@ ASSUMPTIONS AND RATIONALE
 -------------------------
 
 Processing events
-- A request holds 1 to 1,000 events, because the examples are event streams.
-  A request body that is far larger is rejected before it is fully read.
-  The upper limit stops one request from holding the lock for long.
+- A request holds many events, because the examples are event streams. The
+  number is limited, and a request body that is far larger is rejected before
+  it is fully read. The limit stops one request from holding the lock for long.
 - Events are applied in order, and either all of them or none. A client never
   has to work out which half of a request was applied. If any one event is
   invalid, the whole request is rejected and the valid events in it are not
@@ -78,11 +79,8 @@ Correlation IDs, sequence numbers and cancels
   count a trade twice.
 - A CANCEL uses only the correlation ID, because its other fields are
   meaningless.
-- A cancel for an unknown ID is rejected (400), as is a second cancel of the
-  same trade (409).
 - A cancelled trade stays in the history, followed by the CANCEL with
-  quantity 0. Each event in the response carries its sequence and its
-  correlation ID.
+  quantity 0.
 
 Security and traffic control
 - Authentication and rate limiting are not implemented in the application. They
@@ -106,9 +104,6 @@ Quantities and identifiers
   a short position, which is normal for an investment bank. Permission to short
   is assumed to be checked before a trade reaches the position book. It also
   means a BUY that was already partly sold can still be cancelled.
-- Account and security identifiers are case sensitive: 1 to 64 characters,
-  starting with a letter or digit, then letters, digits, dot, underscore or
-  hyphen.
 - Unknown fields are rejected, so a misspelt field name is not ignored.
 
 
@@ -130,8 +125,8 @@ WHAT HAS BEEN DONE
     Unexpected errors give a generic message, and the detail is logged.
  7. Tests: unit and API tests cover the four sample event streams, cancel and
     trade rules, input validation and concurrent requests.
- 8. Coverage: JaCoCo measures about 99% for lines and 100% for branches. The build fails
-    below 95% for lines or 90% for branches.
+ 8. Coverage: JaCoCo measures it, and the build fails below 95% for lines or
+    90% for branches.
  9. Logging: each applied trade, the resulting position with its drilldown, and
     the reason for a rejected request.
 10. Performance: a constant time history snapshot replaced a full copy made
@@ -142,29 +137,116 @@ WHAT HAS BEEN DONE
     requests are now limited while they are read. Memory grew with each unknown
     URL, so static file handling is switched off. Heap use then stayed flat.
 
-Spring Boot Actuator is included, with only health, metrics and swagger exposed.
-The swagger endpoint, at /actuator/swagger, is an HTML page that links to Swagger UI
-(/swagger-ui/index.html) and to the generated OpenAPI document (/v3/api-docs).
-
 
 API
 ---
 
+The trade endpoints are under /api/v1 and use JSON. Errors use the problem format
+(RFC 9457), described under "Errors" below.
+
+Endpoint summary
+
+  Method  Path                                       Purpose
+  ------  -----------------------------------------  ---------------------------------
+  POST    /api/v1/trade-events                       Apply a batch of BUY, SELL and
+                                                     CANCEL events
+  GET     /api/v1/positions/{account}/{security}     Read one position with its events
+
+Other endpoints
+
+  /actuator/swagger     HTML page linking to Swagger UI and the OpenAPI document
+  /swagger-ui/index.html  Swagger UI, to try the API from a browser
+  /v3/api-docs          OpenAPI document, generated from the code
+  /actuator/health      Health check
+  /actuator/metrics     Metrics
+
 POST /api/v1/trade-events
-  Applies a list of events. Responses: 200, 400, 409, 415, 500.
+  Applies a list of events in the order given, all or nothing. The request
+  needs Content-Type: application/json and holds 1 to 1,000 events.
+
+  Each event in the request:
+
+    Field          Type     Rules
+    -------------  -------  -----------------------------------------------------
+    correlationId  number   Required, 1 or more. Chosen by the client and kept as
+                            sent. A BUY or SELL needs one not used before. A CANCEL
+                            names the BUY or SELL it cancels.
+    action         text     Required: BUY, SELL or CANCEL.
+    account        text     Required. 1 to 64 characters of letters, digits, dot,
+                            underscore or hyphen, starting with a letter or digit.
+                            Case sensitive.
+    security       text     Same rules as account.
+    quantity       number   Whole number, 1 or more, required for BUY and SELL.
+                            Ignored for CANCEL. Decimals and text are rejected.
+
+  Unknown fields are rejected.
+
+  Example request (the fourth sample stream):
+
+    [
+      {"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+      {"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1"},
+      {"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+    ]
+
+  Example response, 200. The CANCEL event is recorded against the original
+  trade's account and security, with quantity 0. Each event carries a sequence,
+  assigned by the server.
+
+    {"positions":[{
+      "account":"ACC1","security":"SEC1","quantity":5,
+      "events":[
+        {"sequence":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+        {"sequence":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+        {"sequence":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+      ]}]}
+
+  Responses
+
+    Status  When
+    ------  -------------------------------------------------------------------
+    200     Every event was applied.
+    400     An event is invalid: a missing or wrong field, a quantity below 1, a
+            CANCEL for a correlationId that was never used, or a quantity that
+            would overflow. Nothing was applied.
+    409     A BUY or SELL reused a correlationId, or a trade was cancelled twice.
+            Nothing was applied.
+    415     The body is not application/json.
+    500     Unexpected error. The body gives no detail, which is only logged.
 
 GET /api/v1/positions/{account}/{security}
-  Returns one position and its events. Responses: 200, 400, 404, 500.
+  Returns the current quantity for the account and security, with every event
+  that built it. The path values follow the same rules as in a request.
 
-Example request:
+  Example: GET /api/v1/positions/ACC1/SEC1
 
-  [
-    {"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-    {"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
-    {"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
-  ]
+    {"account":"ACC1","security":"SEC1","quantity":5,
+     "events":[
+       {"sequence":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+       {"sequence":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+       {"sequence":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+     ]}
 
-After these events, the position for ACC1 / SEC1 is 5.
+  Responses
+
+    Status  When
+    ------  -------------------------------------------------------------------
+    200     The position exists. The quantity is negative for a short position.
+    400     The account or security is not valid.
+    404     No event has been recorded for that account and security.
+    500     Unexpected error.
+
+Errors
+  Every error is application/problem+json with a status, a title and a detail.
+  Validation errors also list each problem in "errors", with the position of
+  the event in the request:
+
+    {"title":"Bad Request","status":400,"detail":"Validation failed",
+     "errors":["events[0].quantity: is not valid"]}
+
+  Business rule errors give the reason in "detail":
+
+    {"title":"Conflict","status":409,"detail":"Correlation id 1 has already been used"}
 
 
 CODE LAYOUT (src/main/java/com/positionbook)
@@ -206,5 +288,3 @@ KNOWN LIMITS
 - One lock serialises all requests. It is simple and makes each request atomic.
 - History is kept without limit, at about 240 bytes per trade, and is lost on
   restart. The application runs as a single instance.
-- The application has no authentication or rate limiting of its own, so it
-  should not be exposed directly to clients.
