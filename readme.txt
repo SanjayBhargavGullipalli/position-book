@@ -59,7 +59,9 @@ Processing events
   A request body that is far larger is rejected before it is fully read.
   The upper limit stops one request from holding the lock for long.
 - Events are applied in order, and either all of them or none. A client never
-  has to work out which half of a request was applied.
+  has to work out which half of a request was applied. If any one event is
+  invalid, the whole request is rejected and the valid events in it are not
+  applied either.
 - The problem statement defines no response for processing events, so every
   position the request touched is returned with its events, like the output in
   the examples.
@@ -78,8 +80,16 @@ Security and traffic control
   are assumed to be handled by the API gateway or load balancer in front of it.
 
 Quantities and identifiers
-- A BUY or SELL needs a whole quantity of 1 or more. Decimals and numbers sent
-  as text are rejected instead of being converted.
+- The problem statement gives no minimum quantity. A BUY or SELL needs a whole
+  quantity of 1 or more. The reasons:
+    - Zero trades nothing and would only add a meaningless line to the history.
+    - A negative quantity would make BUY -50 act as a SELL of 50, giving two
+      ways to say the same thing. The direction comes only from the action,
+      and a SELL is how a position is reduced.
+    - Decimals and numbers sent as text are rejected instead of being
+      converted, because the examples use whole numbers only. Quantities with
+      decimals would need a different type.
+  A CANCEL needs no quantity, because its quantity is meaningless.
 - Selling more than is held is allowed, so a position can be negative. This is
   a short position, which is normal for an investment bank. Permission to short
   is assumed to be checked before a trade reaches the position book. It also
