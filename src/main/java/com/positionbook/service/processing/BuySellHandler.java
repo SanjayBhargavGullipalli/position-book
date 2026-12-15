@@ -1,5 +1,6 @@
 package com.positionbook.service.processing;
 
+import com.positionbook.constants.ErrorMessages;
 import com.positionbook.exception.InvalidTradeException;
 import com.positionbook.exception.TradeConflictException;
 import com.positionbook.model.TradeAction;
@@ -22,10 +23,10 @@ public class BuySellHandler implements TradeEventHandler {
 	public void handle(TradeRequest request, TradeBatch batch) {
 		Long quantity = request.quantity();
 		if (quantity == null || quantity < 1) {
-			throw new InvalidTradeException("Trade id " + request.id() + ": quantity must be 1 or more");
+			throw new InvalidTradeException(ErrorMessages.QUANTITY_TOO_SMALL.formatted(request.id()));
 		}
 		if (batch.findTrade(request.id()).isPresent()) {
-			throw new TradeConflictException("Trade id " + request.id() + " has already been used");
+			throw new TradeConflictException(ErrorMessages.TRADE_ID_ALREADY_USED.formatted(request.id()));
 		}
 		TradeEvent event = new TradeEvent(request.id(), request.action(), request.key(), quantity);
 		batch.stage(event, event.signedQuantity());

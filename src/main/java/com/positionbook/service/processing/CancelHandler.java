@@ -1,5 +1,6 @@
 package com.positionbook.service.processing;
 
+import com.positionbook.constants.ErrorMessages;
 import com.positionbook.exception.InvalidTradeException;
 import com.positionbook.exception.TradeConflictException;
 import com.positionbook.model.TradeAction;
@@ -26,9 +27,9 @@ public class CancelHandler implements TradeEventHandler {
 	public void handle(TradeRequest request, TradeBatch batch) {
 		long id = request.id();
 		TradeEvent original = batch.findTrade(id).orElseThrow(
-				() -> new InvalidTradeException("Trade id " + id + ": there is no trade to cancel"));
+				() -> new InvalidTradeException(ErrorMessages.NO_TRADE_TO_CANCEL.formatted(id)));
 		if (batch.isCancelled(id)) {
-			throw new TradeConflictException("Trade id " + id + " has already been cancelled");
+			throw new TradeConflictException(ErrorMessages.TRADE_ALREADY_CANCELLED.formatted(id));
 		}
 		batch.stage(new TradeEvent(id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
 	}

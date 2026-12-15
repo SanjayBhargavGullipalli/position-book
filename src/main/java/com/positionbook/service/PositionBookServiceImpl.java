@@ -1,5 +1,6 @@
 package com.positionbook.service;
 
+import com.positionbook.constants.ErrorMessages;
 import com.positionbook.exception.InvalidTradeException;
 import com.positionbook.exception.PositionNotFoundException;
 import com.positionbook.exception.TradeConflictException;
@@ -62,7 +63,7 @@ public class PositionBookServiceImpl implements PositionBookService {
 			return repository.findPosition(key).orElseThrow(() -> {
 				auditLogger.notFound(key);
 				return new PositionNotFoundException(
-						"No position for account " + key.account() + " and security " + key.security());
+						ErrorMessages.POSITION_NOT_FOUND.formatted(key.account(), key.security()));
 			});
 		}
 	}

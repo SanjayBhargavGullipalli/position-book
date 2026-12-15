@@ -31,7 +31,7 @@ From the problem statement:
  NFR2  In memory storage        No database or files for position data.
  NFR3  Input validation         Invalid requests get a 400 or 415 with a
                                 reason, and change nothing.
- NFR4  High test coverage       About 98% of lines and branches, enforced by
+ NFR4  High test coverage       About 99% of lines, 100% of branches, enforced by
                                 the build.
 
 Design goals added for this solution:
@@ -106,7 +106,7 @@ WHAT HAS BEEN DONE
     Unexpected errors give a generic message, and the detail is logged.
  7. Tests: unit and API tests cover the four sample event streams, cancel and
     trade rules, input validation and concurrent requests.
- 8. Coverage: JaCoCo measures about 98% for lines and branches. The build fails
+ 8. Coverage: JaCoCo measures about 99% for lines and 100% for branches. The build fails
     below 95% for lines or 90% for branches.
  9. Logging: each applied trade, the resulting position with its drilldown, and
     the reason for a rejected request.
@@ -144,6 +144,7 @@ After these events, the position for ACC1 / SEC1 is 5.
 CODE LAYOUT (src/main/java/com/positionbook)
 --------------------------------------------
 
+  constants/            API paths, limits and error messages
   controller/           HTTP endpoints and input validation
   mapper/               converts between API classes and the domain model
   service/              locking and logging
@@ -193,7 +194,7 @@ load. "jps -l" shows the process ID (pid) of the jar.
   jcmd <pid> GC.class_histogram
 
 Check that an oversized request is rejected (Git Bash). The expected result is
-status 400 with "Request is too large".
+status 400 and a short message.
 
   python -c "print('[' + ','.join(['{}'] * 100000) + ']')" > big.json
   curl -s -w ' [%{http_code}]\n' -H 'Content-Type: application/json' --data-binary @big.json http://localhost:8080/api/v1/trade-events

@@ -1,5 +1,6 @@
 package com.positionbook.service.processing;
 
+import com.positionbook.constants.ErrorMessages;
 import com.positionbook.exception.InvalidTradeException;
 import com.positionbook.model.AppliedEvent;
 import com.positionbook.model.PositionKey;
@@ -49,7 +50,7 @@ public class TradeBatch {
 		try {
 			after = Math.addExact(before, change);
 		} catch (ArithmeticException e) {
-			throw new InvalidTradeException("Trade id " + event.id() + ": position quantity overflow");
+			throw new InvalidTradeException(ErrorMessages.QUANTITY_OVERFLOW.formatted(event.id()));
 		}
 		if (event.action() == TradeAction.CANCEL) {
 			stagedCancellations.add(event.id());
