@@ -38,17 +38,31 @@ class RequestLimitsTest {
 	private MockMvc mvc;
 
 	/**
-	 * Exactly 1,000 events is the most one request may hold, and all of them are applied.
+	 * Exactly 5,000 events is the most one request may hold, and all of them are applied.
 	 */
 	@Test
 	void acceptsExactlyTheMaximumNumberOfEvents() throws Exception {
-		String events = IntStream.range(0, 1000).mapToObj(i -> buy("MAX", "S"))
+		String events = IntStream.range(0, 5000).mapToObj(i -> buy("MAX", "S"))
 				.collect(Collectors.joining(",", "[", "]"));
 
 		send(events)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.positions[0].quantity").value(1000))
-				.andExpect(jsonPath("$.positions[0].events.length()").value(1000));
+				.andExpect(jsonPath("$.positions[0].quantity").value(5000))
+				.andExpect(jsonPath("$.positions[0].events.length()").value(5000));
+	}
+
+	/**
+	 * The most events with the longest identifiers is the biggest request allowed, and it fits the read limits.
+	 */
+	@Test
+	void acceptsTheMaximumNumberOfEventsWithTheLongestIdentifiers() throws Exception {
+		String longest = "L".repeat(64);
+		String events = IntStream.range(0, 5000).mapToObj(i -> buy(longest, longest))
+				.collect(Collectors.joining(",", "[", "]"));
+
+		send(events)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.positions[0].events.length()").value(5000));
 	}
 
 	/**

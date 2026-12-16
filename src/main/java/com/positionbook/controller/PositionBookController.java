@@ -49,7 +49,7 @@ public class PositionBookController {
 	}
 
 	@Operation(operationId = "processTradeEvents", summary = "Apply a batch of trade events, in order, all or nothing",
-			description = "At most 1,000 events, so one request cannot hold the book's lock for long. "
+			description = "At most 5,000 events, so one request cannot hold the book's lock for long. "
 					+ "The response holds every position the request touched, with its events.")
 	@ApiResponse(responseCode = "200", description = "Every event was applied")
 	@ApiResponse(responseCode = "400", description = "An event is invalid. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
