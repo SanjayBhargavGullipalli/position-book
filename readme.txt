@@ -70,6 +70,37 @@ Out of scope
   checks on who may sell short.
 
 
+ADDITIONAL FEATURES (BEYOND THE PROBLEM STATEMENT)
+--------------------------------------------------
+
+The problem statement asks for the trade API, in memory storage, validation,
+tests and this readme. These were added on top. The documentation and
+Actuator pages can be removed without affecting the core API. The ID checks and
+the strict reading are stricter forms of the input validation that is asked for.
+
+  Addition                          Purpose
+  --------------------------------  --------------------------------------------
+  Swagger UI and OpenAPI document   Lets a reader try and read the API from a
+  (/swagger-ui/index.html,          browser. Generated from the code.
+  /v3/api-docs)
+  /actuator/swagger page            One page linking to the two above.
+  /actuator/evidence page           Shows the four sample streams as run on the
+                                    application, with the output in the form of
+                                    the problem statement.
+  /actuator/health and              Health check and metrics for operations.
+  /actuator/metrics
+  Correlation ID checks             A reused ID gives 409, so a retried request
+                                    cannot count a trade twice.
+  Strict JSON reading               Unknown fields, decimals and numbers sent as
+                                    text are rejected, and request size is limited.
+  Error format (RFC 9457)           One standard shape for every error.
+  Audit logging                     Each applied trade, the resulting position
+                                    and the reason for a rejected request.
+  Coverage gate                     The build fails below 95% of lines or 90% of
+                                    branches.
+  CODEOWNERS file                   Names the owner of the repository.
+
+
 ASSUMPTIONS AND RATIONALE
 -------------------------
 
@@ -420,7 +451,10 @@ TEST EVIDENCE
 
 Results of running the sample streams on the running application, and the
 rules for quantities, are shown at /actuator/evidence. The page is the file
-src/main/resources/evidence/test-evidence.html.
+src/main/resources/evidence/test-evidence.html. It is a snapshot captured from
+a real run of the application. The build does not generate it, so it has to be
+captured again if the behaviour changes. The tests in "mvn verify" are what
+check the behaviour on every build.
 
 "mvn verify" also writes the coverage report as HTML:
   target/site/jacoco/index.html       coverage
