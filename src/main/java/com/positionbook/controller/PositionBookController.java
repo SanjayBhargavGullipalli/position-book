@@ -29,6 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
+ * HTTP layer of the API. It validates the request, converts API classes to the domain model through
+ * the mapper and hands the work to the service. It holds no business rules.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 @RestController
@@ -55,12 +58,20 @@ public class PositionBookController {
 	@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
 	@PostMapping(path = ApiConstants.TRADE_EVENTS_PATH, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
+	/**
+	 * Applies a batch of trade events, all or nothing. The list size and each event are validated
+	 * before this method runs, so it only sees well formed input.
+	 */
 	public TradeEventsResponseDto processTradeEvents(
 			@RequestBody @Size(min = ApiConstants.MIN_EVENTS_PER_REQUEST, max = ApiConstants.MAX_EVENTS_PER_REQUEST) List<@NotNull @Valid TradeEventRequestDto> events) {
 		BatchResult result = positionBookService.processTradeEvents(mapper.toRequests(events));
 		return mapper.toResponse(result.positions());
 	}
 
+	/**
+	 * Returns one position with the events behind it. The account and security must match the
+	 * identifier pattern, otherwise the request is rejected with 400.
+	 */
 	@Operation(operationId = "getPosition", summary = "Get the position for an account and security, with its events")
 	@ApiResponse(responseCode = "200", description = "The position")
 	@ApiResponse(responseCode = "400", description = "The account or security is not valid", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))

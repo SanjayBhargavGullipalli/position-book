@@ -1,6 +1,9 @@
 package com.positionbook.model;
 
 /**
+ * An event as it arrives, before any rule has run. The quantity may
+ * be missing.
+ *
  * @param quantity may be null, because a cancel does not need one
  *
  * @author Sanjay Bhargav Gullipalli

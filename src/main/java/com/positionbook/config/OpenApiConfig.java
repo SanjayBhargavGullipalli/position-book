@@ -14,6 +14,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
+	/**
+	 * Builds the title and version shown in the generated API document. The version comes from the build.
+	 */
 	@Bean
 	OpenAPI positionBookOpenApi(@Value("${app.version}") String version) {
 		return new OpenAPI().info(new Info()

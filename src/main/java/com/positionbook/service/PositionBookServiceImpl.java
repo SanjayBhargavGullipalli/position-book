@@ -33,6 +33,10 @@ public class PositionBookServiceImpl implements PositionBookService {
 	private final Map<TradeAction, TradeEventHandler> handlers = new EnumMap<>(TradeAction.class);
 	private final Object lock = new Object();
 
+	/**
+	 * Registers each handler for the actions it supports. Start-up fails if an action has no handler,
+	 * so a missing one cannot turn into an error at run time.
+	 */
 	public PositionBookServiceImpl(PositionBookRepository repository, List<TradeEventHandler> handlers,
 			TradeAuditLogger auditLogger) {
 		this.repository = repository;
@@ -44,6 +48,10 @@ public class PositionBookServiceImpl implements PositionBookService {
 		}
 	}
 
+	/**
+	 * Applies the batch under the lock, then logs the outcome after the lock is released,
+	 * so logging never holds up other requests.
+	 */
 	@Override
 	public BatchResult processTradeEvents(List<TradeRequest> requests) {
 		BatchResult result;
@@ -57,6 +65,9 @@ public class PositionBookServiceImpl implements PositionBookService {
 		return result;
 	}
 
+	/**
+	 * Reads under the same lock as writes, so a reader never sees half a request.
+	 */
 	@Override
 	public Position getPosition(PositionKey key) {
 		synchronized (lock) {
@@ -68,6 +79,10 @@ public class PositionBookServiceImpl implements PositionBookService {
 		}
 	}
 
+	/**
+	 * Runs each event through its handler on a staged batch, saves only if every event passed, and
+	 * reads the touched positions before the lock is released.
+	 */
 	private BatchResult apply(List<TradeRequest> requests) {
 		synchronized (lock) {
 			TradeBatch batch = new TradeBatch(repository);

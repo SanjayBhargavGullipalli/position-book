@@ -18,11 +18,18 @@ import java.util.Set;
 @Component
 public class CancelHandler implements TradeEventHandler {
 
+	/**
+	 * CANCEL.
+	 */
 	@Override
 	public Set<TradeAction> supportedActions() {
 		return Set.of(TradeAction.CANCEL);
 	}
 
+	/**
+	 * Finds the original BUY or SELL by correlation ID (400 if there is none) and refuses a second
+	 * cancel (409). Then stages a CANCEL that reverses the original on the original's position.
+	 */
 	@Override
 	public void handle(TradeRequest request, TradeBatch batch) {
 		long id = request.correlationId();
@@ -31,7 +38,7 @@ public class CancelHandler implements TradeEventHandler {
 		if (batch.isCancelled(id)) {
 			throw new TradeConflictException(ErrorMessages.TRADE_ALREADY_CANCELLED.formatted(id));
 		}
-		batch.stage(new TradeEvent(batch.nextSequence(), id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
+		batch.stage(new TradeEvent(id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
 	}
 
 }

@@ -19,6 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
+ * Tests the last resort error handler in isolation, with the service replaced by a mock that fails.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 @WebMvcTest(PositionBookController.class)
@@ -31,6 +33,9 @@ class UnexpectedErrorTest {
 	@MockitoBean
 	private PositionBookService service;
 
+	/**
+	 * An unexpected exception gives a 500 with a generic message. The detail of the exception is not sent.
+	 */
 	@Test
 	void hidesTheCause() throws Exception {
 		when(service.getPosition(new PositionKey("ACC1", "SEC1"))).thenThrow(new IllegalStateException("secret detail"));

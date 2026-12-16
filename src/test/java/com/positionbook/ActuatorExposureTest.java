@@ -15,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
+ * Checks which Actuator endpoints are reachable. Only health, metrics, swagger and evidence may be
+ * exposed, because endpoints such as env and heapdump can leak internal data.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 @SpringBootTest
@@ -24,6 +27,9 @@ class ActuatorExposureTest {
 	@Autowired
 	private MockMvc mvc;
 
+	/**
+	 * The allowed endpoints answer 200, and the dangerous ones answer 404.
+	 */
 	@ParameterizedTest
 	@CsvSource({"health,200", "metrics,200", "swagger,200", "evidence,200", "env,404", "heapdump,404", "beans,404"})
 	void exposesOnlyHealthMetricsSwaggerAndEvidence(String endpoint, int expectedStatus) throws Exception {
@@ -31,6 +37,9 @@ class ActuatorExposureTest {
 				.andExpect(status().is(expectedStatus));
 	}
 
+	/**
+	 * The evidence endpoint returns the HTML page.
+	 */
 	@Test
 	void servesTheTestEvidenceAsHtml() throws Exception {
 		mvc.perform(get("/actuator/evidence"))

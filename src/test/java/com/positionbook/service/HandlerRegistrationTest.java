@@ -9,10 +9,15 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
+ * Tests the start-up check that every trade action has a handler.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 class HandlerRegistrationTest {
 
+	/**
+	 * Creating the service without a CANCEL handler fails at once.
+	 */
 	@Test
 	void startupFailsWhenAnActionHasNoHandler() {
 		assertThatThrownBy(() -> new PositionBookServiceImpl(new InMemoryPositionBookRepository(),

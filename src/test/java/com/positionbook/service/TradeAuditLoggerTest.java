@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
+ * Tests what is logged, by attaching a list appender to the audit logger and reading its messages.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 class TradeAuditLoggerTest extends ServiceTestSupport {
@@ -24,6 +26,9 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 	private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
 	private Level originalLevel;
 
+	/**
+	 * Sets the level to DEBUG and starts collecting the log lines.
+	 */
 	@BeforeEach
 	void captureLog() {
 		originalLevel = logger.getLevel();
@@ -32,22 +37,31 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 		logger.addAppender(appender);
 	}
 
+	/**
+	 * Removes the appender and puts the original level back, so other tests are not affected.
+	 */
 	@AfterEach
 	void restoreLog() {
 		logger.detachAppender(appender);
 		logger.setLevel(originalLevel);
 	}
 
+	/**
+	 * At DEBUG there is a line per event, the summary and the position with its history.
+	 */
 	@Test
 	void logsEachEventAndTheDrilldownAtDebug() {
 		apply(event(1, BUY, "ACC1", "SEC1", 100));
 
 		assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-				"Event 1 (correlation id 1) BUY 100 on ACC1/SEC1, position now 100",
+				"Trade 1 BUY 100 on ACC1/SEC1, position now 100",
 				"Applied 1 trade events",
-				"Position ACC1 SEC1 100" + System.lineSeparator() + "    [seq: 1, correlation id: 1, BUY, ACC1, SEC1, 100]");
+				"Position ACC1 SEC1 100" + System.lineSeparator() + "    [id: 1, BUY, ACC1, SEC1, 100]");
 	}
 
+	/**
+	 * At INFO only the summary line is written.
+	 */
 	@Test
 	void logsOnlyTheSummaryAtInfo() {
 		logger.setLevel(Level.INFO);
@@ -58,6 +72,9 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 				.containsExactly("Applied 1 trade events");
 	}
 
+	/**
+	 * A rejected request produces one WARN line with the reason.
+	 */
 	@Test
 	void warnsWithTheReasonWhenARequestIsRejected() {
 		assertThatThrownBy(() -> apply(event(9, CANCEL, "ACC1", "SEC1", 0)))

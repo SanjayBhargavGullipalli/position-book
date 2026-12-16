@@ -21,10 +21,16 @@ public class EvidenceEndpoint {
 
 	private final String page;
 
+	/**
+	 * Loads the page once at start-up, so each request only returns text.
+	 */
 	public EvidenceEndpoint() throws IOException {
 		this.page = new ClassPathResource(ApiConstants.EVIDENCE_PAGE).getContentAsString(StandardCharsets.UTF_8);
 	}
 
+	/**
+	 * Returns the stored evidence page.
+	 */
 	@ReadOperation(produces = "text/html")
 	public String evidence() {
 		return page;

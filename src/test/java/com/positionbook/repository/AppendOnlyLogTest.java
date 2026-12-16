@@ -9,12 +9,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
+ * Tests the append only list that backs every position's history: a snapshot must stay the same
+ * while more elements are added, and it must be read only.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 class AppendOnlyLogTest {
 
 	private final AppendOnlyLog<Integer> log = new AppendOnlyLog<>();
 
+	/**
+	 * Adding enough elements to grow the array does not change an earlier snapshot.
+	 */
 	@Test
 	void aSnapshotDoesNotSeeLaterAdditions() {
 		log.add(1);
@@ -26,6 +32,9 @@ class AppendOnlyLogTest {
 		assertThat(log.snapshot()).hasSize(100).startsWith(1, 2, 3).endsWith(100);
 	}
 
+	/**
+	 * Reading beyond the size the snapshot had fails, even though the log has grown.
+	 */
 	@Test
 	void aSnapshotCannotReadPastItsSize() {
 		log.add(1);
@@ -35,6 +44,9 @@ class AppendOnlyLogTest {
 		assertThatThrownBy(() -> snapshot.get(1)).isInstanceOf(IndexOutOfBoundsException.class);
 	}
 
+	/**
+	 * Adding to or clearing a snapshot is not allowed.
+	 */
 	@Test
 	void aSnapshotIsReadOnly() {
 		log.add(1);

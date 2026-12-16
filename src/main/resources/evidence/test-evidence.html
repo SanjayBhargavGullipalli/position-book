@@ -8,7 +8,7 @@ th{background:#f0f0f0} pre{background:#f6f8fa;border:1px solid #ddd;padding:10px
 .pass{color:#0a7a2f;font-weight:bold} .fail{color:#b00020;font-weight:bold}
 </style></head><body>
 <h1>Position Book: Test Evidence</h1>
-<p>Manual run of the four sample event streams from the problem statement, 15 December 2026. Java 21, Spring Boot 4.2.0, application version 1.0.0. Requests were sent to <code>POST /api/v1/trade-events</code>. The ID sent with each event is the <code>correlationId</code>. Each stored event also gets a <code>sequence</code> number from the server.</p>
+<p>Manual run of the four sample event streams from the problem statement, 16 December 2026. Java 21, Spring Boot 4.2.0, application version 1.0.0. Requests were sent to <code>POST /api/v1/trade-events</code>. The ID sent with each event is the <code>correlationId</code>.</p>
 <h2>Summary</h2><p>Each example was run on a freshly started application, so every example starts from an empty book, as the problem statement assumes. The results below are the real responses of the application.</p>
 <table><tr><th>Example</th><th>Expected</th><th>Observed</th><th>HTTP</th><th>Result</th></tr>
 <tr><td><a href="#ex1">1. Buying securities</a></td><td>ACC1 SEC1 150</td><td>ACC1 SEC1 150</td><td>200</td><td class="pass">Pass</td></tr>
@@ -25,15 +25,20 @@ th{background:#f0f0f0} pre{background:#f6f8fa;border:1px solid #ddd;padding:10px
 ]</pre>
 <h3>Response: HTTP 200</h3>
 <pre>ACC1 SEC1  quantity 150
-    {&quot;sequence&quot;: 1, &quot;correlationId&quot;: 1, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 100}
-    {&quot;sequence&quot;: 2, &quot;correlationId&quot;: 2, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 50}</pre>
+    {&quot;correlationId&quot;: 1, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 100}
+    {&quot;correlationId&quot;: 2, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 50}</pre>
+<h3>Output, in the form of the problem statement</h3>
+<pre>Positions             Positions Drilldown Details
+ACC1 SEC1 150         [id: 1, BUY, ACC1, SEC1, 100]
+                      [id: 2, BUY, ACC1, SEC1, 50]</pre>
+<p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-15 21:31:10.311 DEBUG [http-nio-8089-exec-4] c.p.service.TradeAuditLogger - Event 1 (correlation id 1) BUY 100 on ACC1/SEC1, position now 100
-2026-12-15 21:31:10.311 DEBUG [http-nio-8089-exec-4] c.p.service.TradeAuditLogger - Event 2 (correlation id 2) BUY 50 on ACC1/SEC1, position now 150
-2026-12-15 21:31:10.311 INFO  [http-nio-8089-exec-4] c.p.service.TradeAuditLogger - Applied 2 trade events
-2026-12-15 21:31:10.312 DEBUG [http-nio-8089-exec-4] c.p.service.TradeAuditLogger - Position ACC1 SEC1 150
-    [seq: 1, correlation id: 1, BUY, ACC1, SEC1, 100]
-    [seq: 2, correlation id: 2, BUY, ACC1, SEC1, 50]</pre>
+<pre>2026-12-16 13:46:12.265 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 1 BUY 100 on ACC1/SEC1, position now 100
+2026-12-16 13:46:12.265 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 2 BUY 50 on ACC1/SEC1, position now 150
+2026-12-16 13:46:12.265 INFO  [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Applied 2 trade events
+2026-12-16 13:46:12.266 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Position ACC1 SEC1 150
+    [id: 1, BUY, ACC1, SEC1, 100]
+    [id: 2, BUY, ACC1, SEC1, 50]</pre>
 <h2 id="ex2">2. Buying different securities</h2>
 <h3>Request</h3>
 <pre>POST /api/v1/trade-events
@@ -45,25 +50,32 @@ th{background:#f0f0f0} pre{background:#f6f8fa;border:1px solid #ddd;padding:10px
 ]</pre>
 <h3>Response: HTTP 200</h3>
 <pre>ACC1 SEC1  quantity 32
-    {&quot;sequence&quot;: 1, &quot;correlationId&quot;: 3, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 12}
-    {&quot;sequence&quot;: 4, &quot;correlationId&quot;: 6, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 20}
+    {&quot;correlationId&quot;: 3, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 12}
+    {&quot;correlationId&quot;: 6, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 20}
 ACC1 SECXYZ  quantity 50
-    {&quot;sequence&quot;: 2, &quot;correlationId&quot;: 4, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SECXYZ&quot;, &quot;quantity&quot;: 50}
+    {&quot;correlationId&quot;: 4, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SECXYZ&quot;, &quot;quantity&quot;: 50}
 ACC2 SECXYZ  quantity 33
-    {&quot;sequence&quot;: 3, &quot;correlationId&quot;: 5, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC2&quot;, &quot;security&quot;: &quot;SECXYZ&quot;, &quot;quantity&quot;: 33}</pre>
+    {&quot;correlationId&quot;: 5, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC2&quot;, &quot;security&quot;: &quot;SECXYZ&quot;, &quot;quantity&quot;: 33}</pre>
+<h3>Output, in the form of the problem statement</h3>
+<pre>Positions             Positions Drilldown Details
+ACC1 SEC1 32          [id: 3, BUY, ACC1, SEC1, 12]
+                      [id: 6, BUY, ACC1, SEC1, 20]
+ACC1 SECXYZ 50        [id: 4, BUY, ACC1, SECXYZ, 50]
+ACC2 SECXYZ 33        [id: 5, BUY, ACC2, SECXYZ, 33]</pre>
+<p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Event 1 (correlation id 3) BUY 12 on ACC1/SEC1, position now 12
-2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Event 2 (correlation id 4) BUY 50 on ACC1/SECXYZ, position now 50
-2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Event 3 (correlation id 5) BUY 33 on ACC2/SECXYZ, position now 33
-2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Event 4 (correlation id 6) BUY 20 on ACC1/SEC1, position now 32
-2026-12-15 21:31:15.098 INFO  [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Applied 4 trade events
-2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Position ACC1 SEC1 32
-    [seq: 1, correlation id: 3, BUY, ACC1, SEC1, 12]
-    [seq: 4, correlation id: 6, BUY, ACC1, SEC1, 20]
-2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Position ACC1 SECXYZ 50
-    [seq: 2, correlation id: 4, BUY, ACC1, SECXYZ, 50]
-2026-12-15 21:31:15.098 DEBUG [http-nio-8089-exec-5] c.p.service.TradeAuditLogger - Position ACC2 SECXYZ 33
-    [seq: 3, correlation id: 5, BUY, ACC2, SECXYZ, 33]</pre>
+<pre>2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 3 BUY 12 on ACC1/SEC1, position now 12
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 4 BUY 50 on ACC1/SECXYZ, position now 50
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 5 BUY 33 on ACC2/SECXYZ, position now 33
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 6 BUY 20 on ACC1/SEC1, position now 32
+2026-12-16 13:46:20.903 INFO  [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Applied 4 trade events
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Position ACC1 SEC1 32
+    [id: 3, BUY, ACC1, SEC1, 12]
+    [id: 6, BUY, ACC1, SEC1, 20]
+2026-12-16 13:46:20.904 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Position ACC1 SECXYZ 50
+    [id: 4, BUY, ACC1, SECXYZ, 50]
+2026-12-16 13:46:20.904 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Position ACC2 SECXYZ 33
+    [id: 5, BUY, ACC2, SECXYZ, 33]</pre>
 <h2 id="ex3">3. Buying and selling securities</h2>
 <h3>Request</h3>
 <pre>POST /api/v1/trade-events
@@ -73,15 +85,20 @@ ACC2 SECXYZ  quantity 33
 ]</pre>
 <h3>Response: HTTP 200</h3>
 <pre>ACC1 SEC1  quantity 50
-    {&quot;sequence&quot;: 1, &quot;correlationId&quot;: 10, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 100}
-    {&quot;sequence&quot;: 2, &quot;correlationId&quot;: 11, &quot;action&quot;: &quot;SELL&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 50}</pre>
+    {&quot;correlationId&quot;: 10, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 100}
+    {&quot;correlationId&quot;: 11, &quot;action&quot;: &quot;SELL&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 50}</pre>
+<h3>Output, in the form of the problem statement</h3>
+<pre>Positions             Positions Drilldown Details
+ACC1 SEC1 50          [id: 10, BUY, ACC1, SEC1, 100]
+                      [id: 11, SELL, ACC1, SEC1, 50]</pre>
+<p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-15 21:31:19.487 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Event 1 (correlation id 10) BUY 100 on ACC1/SEC1, position now 100
-2026-12-15 21:31:19.487 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Event 2 (correlation id 11) SELL 50 on ACC1/SEC1, position now 50
-2026-12-15 21:31:19.487 INFO  [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Applied 2 trade events
-2026-12-15 21:31:19.488 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Position ACC1 SEC1 50
-    [seq: 1, correlation id: 10, BUY, ACC1, SEC1, 100]
-    [seq: 2, correlation id: 11, SELL, ACC1, SEC1, 50]</pre>
+<pre>2026-12-16 13:46:30.932 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 10 BUY 100 on ACC1/SEC1, position now 100
+2026-12-16 13:46:30.933 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 11 SELL 50 on ACC1/SEC1, position now 50
+2026-12-16 13:46:30.933 INFO  [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Applied 2 trade events
+2026-12-16 13:46:30.934 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Position ACC1 SEC1 50
+    [id: 10, BUY, ACC1, SEC1, 100]
+    [id: 11, SELL, ACC1, SEC1, 50]</pre>
 <h2 id="ex4">4. Cancelling events</h2>
 <h3>Request</h3>
 <pre>POST /api/v1/trade-events
@@ -92,18 +109,24 @@ ACC2 SECXYZ  quantity 33
 ]</pre>
 <h3>Response: HTTP 200</h3>
 <pre>ACC1 SEC1  quantity 5
-    {&quot;sequence&quot;: 1, &quot;correlationId&quot;: 21, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 100}
-    {&quot;sequence&quot;: 2, &quot;correlationId&quot;: 21, &quot;action&quot;: &quot;CANCEL&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 0}
-    {&quot;sequence&quot;: 3, &quot;correlationId&quot;: 22, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 5}</pre>
+    {&quot;correlationId&quot;: 21, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 100}
+    {&quot;correlationId&quot;: 21, &quot;action&quot;: &quot;CANCEL&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 0}
+    {&quot;correlationId&quot;: 22, &quot;action&quot;: &quot;BUY&quot;, &quot;account&quot;: &quot;ACC1&quot;, &quot;security&quot;: &quot;SEC1&quot;, &quot;quantity&quot;: 5}</pre>
+<h3>Output, in the form of the problem statement</h3>
+<pre>Positions             Positions Drilldown Details
+ACC1 SEC1 5           [id: 21, BUY, ACC1, SEC1, 100]
+                      [id: 21, CANCEL, ACC1, SEC1, 0]
+                      [id: 22, BUY, ACC1, SEC1, 5]</pre>
+<p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-15 21:31:23.846 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Event 1 (correlation id 21) BUY 100 on ACC1/SEC1, position now 100
-2026-12-15 21:31:23.847 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Event 2 (correlation id 21) CANCEL 0 on ACC1/SEC1, position now 0
-2026-12-15 21:31:23.847 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Event 3 (correlation id 22) BUY 5 on ACC1/SEC1, position now 5
-2026-12-15 21:31:23.847 INFO  [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Applied 3 trade events
-2026-12-15 21:31:23.847 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Position ACC1 SEC1 5
-    [seq: 1, correlation id: 21, BUY, ACC1, SEC1, 100]
-    [seq: 2, correlation id: 21, CANCEL, ACC1, SEC1, 0]
-    [seq: 3, correlation id: 22, BUY, ACC1, SEC1, 5]</pre>
+<pre>2026-12-16 13:46:42.155 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 21 BUY 100 on ACC1/SEC1, position now 100
+2026-12-16 13:46:42.155 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 21 CANCEL 0 on ACC1/SEC1, position now 0
+2026-12-16 13:46:42.155 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 22 BUY 5 on ACC1/SEC1, position now 5
+2026-12-16 13:46:42.155 INFO  [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Applied 3 trade events
+2026-12-16 13:46:42.157 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Position ACC1 SEC1 5
+    [id: 21, BUY, ACC1, SEC1, 100]
+    [id: 21, CANCEL, ACC1, SEC1, 0]
+    [id: 22, BUY, ACC1, SEC1, 5]</pre>
 <h2>Other rules checked</h2><p>Run on one application instance, in this order. A rejected request stores nothing, so the same <code>correlationId</code> can be sent again after a rejection.</p>
 <table><tr><th>Check</th><th>HTTP</th><th>Response</th></tr>
 <tr><td>SELL more than held is allowed (short position)</td><td>200</td><td>ACC3 SEC3 quantity -50</td></tr>

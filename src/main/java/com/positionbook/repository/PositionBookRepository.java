@@ -15,6 +15,9 @@ import java.util.Optional;
  */
 public interface PositionBookRepository {
 
+	/**
+	 * The position for the key with its events, or empty if no event was ever stored for it.
+	 */
 	Optional<Position> findPosition(PositionKey key);
 
 	/** The current quantity, or zero if there is no position yet. */
@@ -23,11 +26,15 @@ public interface PositionBookRepository {
 	/** The BUY or SELL with this correlation ID, whether or not it was cancelled later. */
 	Optional<TradeEvent> findTrade(long correlationId);
 
+	/**
+	 * True if a CANCEL for this correlation ID has been stored.
+	 */
 	boolean isCancelled(long correlationId);
 
-	/** The sequence the next saved event gets. Sequences start at 1 and have no gaps. */
-	long nextSequence();
-
+	/**
+	 * Stores the events in order. It is called only after every event passed its checks,
+	 * so storing never stops halfway.
+	 */
 	void save(List<AppliedEvent> events);
 
 }

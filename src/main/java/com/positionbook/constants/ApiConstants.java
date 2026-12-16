@@ -1,6 +1,9 @@
 package com.positionbook.constants;
 
 /**
+ * The paths, limits and patterns of the REST API in one place, so the controller, the validation
+ * and the API document can never disagree.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 public final class ApiConstants {
