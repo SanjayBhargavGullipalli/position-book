@@ -55,15 +55,15 @@ class OpenApiDocumentTest {
 	}
 
 	/**
-	 * Requests have a correlationId only. The order number (orderNumber) appears only in responses.
+	 * Requests and responses both use the correlationId, and neither has a server-assigned key.
 	 */
 	@Test
-	void clientsSendACorrelationIdAndReceiveAnOrderNumberToo() throws Exception {
+	void eventsUseTheCorrelationIdAndNothingElseToIdentifyThemselves() throws Exception {
 		mvc.perform(get(DOCUMENT))
 				.andExpect(jsonPath("$.components.schemas.TradeEventRequest.properties.correlationId").exists())
-				.andExpect(jsonPath("$.components.schemas.TradeEventRequest.properties.orderNumber").doesNotExist())
-				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.orderNumber").exists())
-				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.correlationId").exists());
+				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.correlationId").exists())
+				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.orderNumber").doesNotExist())
+				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.sequence").doesNotExist());
 	}
 
 	/**

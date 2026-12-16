@@ -38,7 +38,7 @@ public class CancelHandler implements TradeEventHandler {
 		if (batch.isCancelled(id)) {
 			throw new TradeConflictException(ErrorMessages.TRADE_ALREADY_CANCELLED.formatted(id));
 		}
-		batch.stage(new TradeEvent(batch.nextOrderNumber(), id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
+		batch.stage(new TradeEvent(id, TradeAction.CANCEL, original.key(), 0), -original.signedQuantity());
 	}
 
 }

@@ -69,6 +69,8 @@ Processing events
 - A request holds many events, because the examples are event streams. The
   number is limited, and a request body that is far larger is rejected before
   it is fully read. The limit stops one request from holding the lock for long.
+- Trades are assumed to arrive one after another, as this is not a high
+  frequency system, so one lock around the position book is enough.
 - Events are applied in order, and either all of them or none. A client never
   has to work out which half of a request was applied. If any one event is
   invalid, the whole request is rejected and the valid events in it are not
@@ -80,17 +82,12 @@ Processing events
   every example the two are the same, because each stream starts from an empty
   book.
 
-Correlation IDs, order numbers and cancels
+Correlation IDs and cancels
 - The ID sent with each event is a correlation ID. It is chosen by the client,
   kept exactly as sent and never rewritten, so it can be used to trace an
   event back to the system that sent it.
-- Each event also gets an order number, assigned by the server in the order
-  events are applied (1, 2, 3 and so on, with no gaps). It is a label for the
-  order of events, and nothing is looked up by it. It is separate from the
-  correlation ID, which can repeat because a CANCEL uses the ID of the trade it
-  cancels. Trades are assumed to arrive one after another, as this is not a
-  high frequency system, so one number per event is enough to give a total
-  order. In the JSON it is the field "orderNumber".
+- A CANCEL repeats the ID of the trade it cancels, as the problem statement
+  defines it, so the ID identifies a trade and not a single event.
 - A BUY or SELL needs an unused correlation ID, so a retried request cannot
   count a trade twice.
 - A CANCEL uses only the correlation ID, because its other fields are
@@ -211,15 +208,14 @@ POST /api/v1/trade-events
     ]
 
   Example response, 200. The CANCEL event is recorded against the original
-  trade's account and security, with quantity 0. Each event carries its order
-  number, assigned by the server.
+  trade's account and security, with quantity 0.
 
     {"positions":[{
       "account":"ACC1","security":"SEC1","quantity":5,
       "events":[
-        {"orderNumber":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-        {"orderNumber":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
-        {"orderNumber":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+        {"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+        {"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+        {"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
       ]}]}
 
   Responses
@@ -243,9 +239,9 @@ GET /api/v1/positions/{account}/{security}
 
     {"account":"ACC1","security":"SEC1","quantity":5,
      "events":[
-       {"orderNumber":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-       {"orderNumber":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
-       {"orderNumber":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+       {"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+       {"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+       {"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
      ]}
 
   Responses
