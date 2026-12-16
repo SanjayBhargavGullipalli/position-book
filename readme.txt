@@ -311,7 +311,7 @@ Other endpoints
 
 POST /api/v1/trade-events
   Applies a list of events in the order given, all or nothing. The request
-  needs Content-Type: application/json and holds 1 to 1,000 events.
+  needs Content-Type: application/json and holds 1 to 5,000 events.
 
   Each event in the request:
 
@@ -444,7 +444,7 @@ were made, and all passed.
                                                         final quantity 400
   40 requests failing on the last event                 all 400, nothing stored
   10 requests pushing the quantity past the long limit  one 200, nine 400
-  One request with 1000 events, and one with 1001       1000 accepted, 1001 is 400
+  One request with 5000 events, and one with 5001       5000 accepted, 5001 is 400
   120 invalid requests of 12 kinds                      all 400
   60 malformed bodies                                   all 400, nothing stored
   100 reads of unknown positions                        all 404

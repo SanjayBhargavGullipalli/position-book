@@ -58,17 +58,17 @@ class RequestValidationTest {
 	}
 
 	/**
-	 * A request with no events, or more than 1,000, is rejected.
+	 * A request with no events, or more than 5,000, is rejected.
 	 */
 	@ParameterizedTest
-	@ValueSource(ints = {0, 1001})
+	@ValueSource(ints = {0, 5001})
 	void limitsTheNumberOfEvents(int count) throws Exception {
 		String event = """
 				{"correlationId":1,"action":"BUY","account":"A","security":"S","quantity":1}""";
 
 		send("[" + String.join(",", Collections.nCopies(count, event)) + "]")
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.errors", hasItem("events: size must be between 1 and 1000")));
+				.andExpect(jsonPath("$.errors", hasItem("events: size must be between 1 and 5000")));
 	}
 
 	@ParameterizedTest
