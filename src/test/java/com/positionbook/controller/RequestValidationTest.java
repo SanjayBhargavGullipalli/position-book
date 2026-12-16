@@ -21,6 +21,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
+ * Tests input validation at the HTTP layer: what a client gets back for a malformed event, list,
+ * body, content type or identifier. Every rejection is a 400 (415 for the wrong type) problem response.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 @SpringBootTest
@@ -53,6 +56,9 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.errors", hasItem(expectedError)));
 	}
 
+	/**
+	 * A request with no events, or more than 1,000, is rejected.
+	 */
 	@ParameterizedTest
 	@ValueSource(ints = {0, 1001})
 	void limitsTheNumberOfEvents(int count) throws Exception {
@@ -70,6 +76,9 @@ class RequestValidationTest {
 			{"correlationId":1}                                 | Request body is not a valid list of trade events
 			[{"correlationId":1,"quantity":99999999999999999999}] | Request body is not a valid list of trade events
 			""")
+	/**
+	 * Broken JSON, the wrong JSON shape and a number too large for a long all get the same general message.
+	 */
 	void rejectsAnUnreadableBody(String body, String detail) throws Exception {
 		send(body)
 				.andExpect(status().isBadRequest())
@@ -85,6 +94,9 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.errors").doesNotExist());
 	}
 
+	/**
+	 * An unknown URL gives a 404 problem response.
+	 */
 	@Test
 	void reportsAnUnknownUrl() throws Exception {
 		mvc.perform(get("/api/v1/nothing"))
@@ -92,6 +104,9 @@ class RequestValidationTest {
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 	}
 
+	/**
+	 * An empty body is rejected with the general message.
+	 */
 	@Test
 	void rejectsAMissingBody() throws Exception {
 		send("")
@@ -99,12 +114,18 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.detail").value("Request body is not a valid list of trade events"));
 	}
 
+	/**
+	 * A body sent as plain text gives 415.
+	 */
 	@Test
 	void acceptsOnlyJson() throws Exception {
 		mvc.perform(post(EVENTS).contentType(MediaType.TEXT_PLAIN).content("hello"))
 				.andExpect(status().isUnsupportedMediaType());
 	}
 
+	/**
+	 * An account or security in the URL that breaks the identifier pattern gives 400.
+	 */
 	@ParameterizedTest
 	@ValueSource(strings = {"/api/v1/positions/_bad/SEC1", "/api/v1/positions/ACC1/_bad"})
 	void rejectsABadlyFormedIdentifier(String url) throws Exception {
@@ -113,6 +134,9 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.errors.length()").value(1));
 	}
 
+	/**
+	 * Posts a body to the trade events endpoint as JSON.
+	 */
 	private ResultActions send(String body) throws Exception {
 		return mvc.perform(post(EVENTS).contentType(MediaType.APPLICATION_JSON).content(body));
 	}

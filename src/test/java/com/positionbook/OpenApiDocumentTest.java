@@ -29,6 +29,9 @@ class OpenApiDocumentTest {
 	@Autowired
 	private MockMvc mvc;
 
+	/**
+	 * The title and the version, which comes from the pom, appear in the document.
+	 */
 	@Test
 	void carriesTheBuildVersion() throws Exception {
 		mvc.perform(get(DOCUMENT))
@@ -37,6 +40,9 @@ class OpenApiDocumentTest {
 				.andExpect(jsonPath("$.info.version").value("1.0.0"));
 	}
 
+	/**
+	 * Each endpoint lists the status codes it can return, and errors use the problem media type.
+	 */
 	@Test
 	void describesBothEndpointsAndTheirErrors() throws Exception {
 		mvc.perform(get(DOCUMENT))
@@ -48,6 +54,9 @@ class OpenApiDocumentTest {
 						+ "['application/problem+json']").exists());
 	}
 
+	/**
+	 * Requests have a correlationId only. The sequence appears only in responses.
+	 */
 	@Test
 	void clientsSendACorrelationIdAndReceiveASequenceToo() throws Exception {
 		mvc.perform(get(DOCUMENT))
@@ -57,6 +66,9 @@ class OpenApiDocumentTest {
 				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.correlationId").exists());
 	}
 
+	/**
+	 * The /actuator/swagger page is HTML and links to both Swagger UI and the document.
+	 */
 	@Test
 	void theActuatorPageLinksToSwaggerUiAndTheDocument() throws Exception {
 		mvc.perform(get("/actuator/swagger"))
@@ -66,6 +78,9 @@ class OpenApiDocumentTest {
 				.andExpect(content().string(containsString(ApiConstants.OPENAPI_DOCUMENT_PATH)));
 	}
 
+	/**
+	 * The Swagger UI page itself can be opened.
+	 */
 	@Test
 	void swaggerUiIsServed() throws Exception {
 		mvc.perform(get(ApiConstants.SWAGGER_UI_PATH))

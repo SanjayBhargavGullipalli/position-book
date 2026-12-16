@@ -10,10 +10,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
+ * Tests the sequence the server gives each event, and that the client's correlation ID is kept as sent.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 class EventSequenceTest extends ServiceTestSupport {
 
+	/**
+	 * Sequences count across requests and positions: 1, 2, 3, 4.
+	 */
 	@Test
 	void theServerNumbersEventsInTheOrderTheyArrive() {
 		apply(event(900, BUY, "ACC1", "SEC1", 10), event(5, BUY, "ACC2", "SEC2", 20));
@@ -23,6 +28,9 @@ class EventSequenceTest extends ServiceTestSupport {
 		assertThat(position("ACC2", "SEC2").events()).extracting(TradeEvent::sequence).containsExactly(2L);
 	}
 
+	/**
+	 * The IDs 900 and 5 are stored unchanged, and not renumbered.
+	 */
 	@Test
 	void theCorrelationIdIsKeptAsSent() {
 		apply(event(900, BUY, "ACC1", "SEC1", 10), event(5, SELL, "ACC1", "SEC1", 4));
@@ -30,6 +38,9 @@ class EventSequenceTest extends ServiceTestSupport {
 		assertThat(position("ACC1", "SEC1").events()).extracting(TradeEvent::correlationId).containsExactly(900L, 5L);
 	}
 
+	/**
+	 * After a rejected request the next event gets the next number, with no gap.
+	 */
 	@Test
 	void aRejectedRequestDoesNotUseUpSequenceNumbers() {
 		apply(event(1, BUY, "ACC1", "SEC1", 10));

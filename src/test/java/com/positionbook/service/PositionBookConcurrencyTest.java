@@ -15,10 +15,15 @@ import static com.positionbook.model.TradeAction.CANCEL;
 import static com.positionbook.model.TradeAction.SELL;
 
 /**
+ * Tests thread safety: many threads use the service at once, and the lock must keep the data correct.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 class PositionBookConcurrencyTest extends ServiceTestSupport {
 
+	/**
+	 * 2,000 BUYs of 1 from eight threads give exactly 2,000 and 2,000 events.
+	 */
 	@Test
 	void noTradeIsLost() throws Exception {
 		runInParallel(IntStream.rangeClosed(1, 2000)
@@ -29,6 +34,9 @@ class PositionBookConcurrencyTest extends ServiceTestSupport {
 		assertThat(position("ACC1", "SEC1").events()).hasSize(2000);
 	}
 
+	/**
+	 * Each request buys 10 and sells 10, so any reader must always see zero.
+	 */
 	@Test
 	void aReaderNeverSeesHalfARequest() throws Exception {
 		apply(event(1, BUY, "ACC1", "SEC1", 1), event(1, CANCEL, "ACC1", "SEC1", 0));
@@ -45,6 +53,9 @@ class PositionBookConcurrencyTest extends ServiceTestSupport {
 		runInParallel(tasks);
 	}
 
+	/**
+	 * Runs the tasks on eight threads, and rethrows the first failure.
+	 */
 	private void runInParallel(List<Callable<Object>> tasks) throws Exception {
 		try (var executor = Executors.newFixedThreadPool(8)) {
 			for (Future<Object> result : executor.invokeAll(tasks)) {

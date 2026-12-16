@@ -1,6 +1,9 @@
 package com.positionbook.constants;
 
 /**
+ * Every message that clients and logs can see. Placeholders are filled with String.formatted,
+ * so a message can change without touching the rules that use it.
+ *
  * @author Sanjay Bhargav Gullipalli
  */
 public final class ErrorMessages {

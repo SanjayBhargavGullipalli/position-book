@@ -32,6 +32,9 @@ public class SwaggerEndpoint {
 			</html>
 			""".formatted(ApiConstants.SWAGGER_UI_PATH, ApiConstants.OPENAPI_DOCUMENT_PATH);
 
+	/**
+	 * Returns the HTML page with the links.
+	 */
 	@ReadOperation(produces = "text/html")
 	public String swagger() {
 		return PAGE;

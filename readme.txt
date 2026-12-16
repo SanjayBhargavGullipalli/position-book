@@ -55,6 +55,16 @@ instance, and limits on how much history is kept.
 ASSUMPTIONS AND RATIONALE
 -------------------------
 
+Storage
+- The problem statement says the data is kept in memory, and not in a database
+  or in the file system. An in-memory database such as H2 is still a database
+  engine, even though it only lives in RAM, so it is read as falling under the
+  same exclusion as files and is not used. Plain Java collections (HashMaps and
+  lists) are data in memory under any reading of the statement.
+- Because the storage sits behind the PositionBookRepository interface, a
+  persistent implementation could replace it later without any change to the
+  service or the controller.
+
 Processing events
 - A request holds many events, because the examples are event streams. The
   number is limited, and a request body that is far larger is rejected before

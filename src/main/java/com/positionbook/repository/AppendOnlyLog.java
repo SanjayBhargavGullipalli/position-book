@@ -17,6 +17,9 @@ final class AppendOnlyLog<T> {
 	private Object[] elements = new Object[8];
 	private int size;
 
+	/**
+	 * Adds at the end, doubling the array when it is full. Elements already added are never changed.
+	 */
 	void add(T element) {
 		if (size == elements.length) {
 			elements = Arrays.copyOf(elements, size * 2);
@@ -24,6 +27,10 @@ final class AppendOnlyLog<T> {
 		elements[size++] = element;
 	}
 
+	/**
+	 * A read-only view of the elements added so far. Nothing is copied, and later adds
+	 * cannot change what the view shows.
+	 */
 	List<T> snapshot() {
 		Object[] array = elements;
 		int count = size;
