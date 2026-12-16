@@ -148,4 +148,61 @@ class TradeRulesTest extends ServiceTestSupport {
 		assertThatThrownBy(() -> before.events().clear()).isInstanceOf(UnsupportedOperationException.class);
 	}
 
+	/**
+	 * Selling is checked for overflow too, in the other direction.
+	 */
+	@Test
+	void sellingBelowTheSmallestQuantityIsRejected() {
+		apply(event(1, SELL, "ACC1", "SEC1", Long.MAX_VALUE));
+
+		assertThatThrownBy(() -> apply(event(2, SELL, "ACC1", "SEC1", 2)))
+				.isInstanceOf(InvalidTradeException.class)
+				.hasMessageContaining("overflow");
+		assertPosition("ACC1", "SEC1", -Long.MAX_VALUE, "1 SELL " + Long.MAX_VALUE);
+	}
+
+	/**
+	 * The correlation ID is a long, so its largest value is a valid ID.
+	 */
+	@Test
+	void theLargestCorrelationIdIsAccepted() {
+		apply(event(Long.MAX_VALUE, BUY, "ACC1", "SEC1", 1));
+
+		assertPosition("ACC1", "SEC1", 1, Long.MAX_VALUE + " BUY 1");
+	}
+
+	/**
+	 * The same ID twice in one request is caught from the staged trades, before anything is saved.
+	 */
+	@Test
+	void aCorrelationIdCannotBeUsedTwiceInTheSameRequest() {
+		assertThatThrownBy(() -> apply(event(5, BUY, "ACC1", "SEC1", 10), event(5, SELL, "ACC1", "SEC1", 3)))
+				.isInstanceOf(TradeConflictException.class)
+				.hasMessageContaining("already been used");
+
+		assertNoPosition("ACC1", "SEC1");
+	}
+
+	/**
+	 * BUY, SELL and CANCEL together: 100, minus 30, minus the cancelled 100, plus 5.
+	 */
+	@Test
+	void aRequestCanMixAllThreeActions() {
+		apply(event(1, BUY, "ACC1", "SEC1", 100), event(2, SELL, "ACC1", "SEC1", 30),
+				event(1, CANCEL, "ACC1", "SEC1", 0), event(3, BUY, "ACC1", "SEC1", 5));
+
+		assertPosition("ACC1", "SEC1", -25, "1 BUY 100", "2 SELL 30", "1 CANCEL 0", "3 BUY 5");
+	}
+
+	/**
+	 * Events are applied in order, so a cancel cannot come before the trade it cancels.
+	 */
+	@Test
+	void aCancelBeforeItsTradeInTheSameRequestIsRejected() {
+		assertThatThrownBy(() -> apply(event(1, CANCEL, "ACC1", "SEC1", 0), event(1, BUY, "ACC1", "SEC1", 10)))
+				.isInstanceOf(InvalidTradeException.class)
+				.hasMessageContaining("no trade to cancel");
+
+		assertNoPosition("ACC1", "SEC1");
+	}
 }

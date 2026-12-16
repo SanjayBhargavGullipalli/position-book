@@ -45,7 +45,7 @@ class PositionBookApiTest {
 				.andExpect(jsonPath("$.positions.length()").value(1))
 				.andExpect(jsonPath("$.positions[0].quantity").value(5))
 				.andExpect(jsonPath("$.positions[0].events[1].action").value("CANCEL"))
-				.andExpect(jsonPath("$.positions[0].events[*].sequence").value(contains(1, 2, 3)))
+				.andExpect(jsonPath("$.positions[0].events[*].orderNumber").value(contains(1, 2, 3)))
 				.andExpect(jsonPath("$.positions[0].events[*].correlationId").value(contains(21, 21, 22)));
 
 		mvc.perform(get("/api/v1/positions/ACC1/SEC1"))

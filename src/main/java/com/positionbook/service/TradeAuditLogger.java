@@ -25,7 +25,7 @@ public class TradeAuditLogger {
 	void applied(BatchResult result) {
 		result.appliedEvents().forEach(applied -> {
 			TradeEvent event = applied.event();
-			log.debug("Event {} (correlation id {}) {} {} on {}/{}, position now {}", event.sequence(), event.correlationId(), event.action(), event.quantity(),
+			log.debug("Event {} (correlation id {}) {} {} on {}/{}, position now {}", event.orderNumber(), event.correlationId(), event.action(), event.quantity(),
 					event.key().account(), event.key().security(), applied.quantityAfter());
 		});
 		log.info("Applied {} trade events", result.appliedEvents().size());
@@ -54,8 +54,8 @@ public class TradeAuditLogger {
 	private static String describe(Position position) {
 		StringBuilder text = new StringBuilder("Position %s %s %d".formatted(
 				position.key().account(), position.key().security(), position.quantity()));
-		position.events().forEach(event -> text.append("%n    [seq: %d, correlation id: %d, %s, %s, %s, %d]".formatted(
-				event.sequence(), event.correlationId(), event.action(), event.key().account(), event.key().security(), event.quantity())));
+		position.events().forEach(event -> text.append("%n    [order number: %d, correlation id: %d, %s, %s, %s, %d]".formatted(
+				event.orderNumber(), event.correlationId(), event.action(), event.key().account(), event.key().security(), event.quantity())));
 		return text.toString();
 	}
 

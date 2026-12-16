@@ -31,8 +31,8 @@ public interface PositionBookRepository {
 	 */
 	boolean isCancelled(long correlationId);
 
-	/** The sequence the next saved event gets. Sequences start at 1 and have no gaps. */
-	long nextSequence();
+	/** The order number the next saved event gets. Order numbers start at 1 and have no gaps. */
+	long nextOrderNumber();
 
 	/**
 	 * Stores the events in order. It is called only after every event passed its checks,

@@ -10,22 +10,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests the sequence the server gives each event, and that the client's correlation ID is kept as sent.
+ * Tests the order number the server gives each event, and that the client's correlation ID is kept as sent.
  *
  * @author Sanjay Bhargav Gullipalli
  */
-class EventSequenceTest extends ServiceTestSupport {
+class EventOrderNumberTest extends ServiceTestSupport {
 
 	/**
-	 * Sequences count across requests and positions: 1, 2, 3, 4.
+	 * Order numbers count across requests and positions: 1, 2, 3, 4.
 	 */
 	@Test
 	void theServerNumbersEventsInTheOrderTheyArrive() {
 		apply(event(900, BUY, "ACC1", "SEC1", 10), event(5, BUY, "ACC2", "SEC2", 20));
 		apply(event(900, CANCEL, "ACC1", "SEC1", 0), event(7, SELL, "ACC1", "SEC1", 1));
 
-		assertThat(position("ACC1", "SEC1").events()).extracting(TradeEvent::sequence).containsExactly(1L, 3L, 4L);
-		assertThat(position("ACC2", "SEC2").events()).extracting(TradeEvent::sequence).containsExactly(2L);
+		assertThat(position("ACC1", "SEC1").events()).extracting(TradeEvent::orderNumber).containsExactly(1L, 3L, 4L);
+		assertThat(position("ACC2", "SEC2").events()).extracting(TradeEvent::orderNumber).containsExactly(2L);
 	}
 
 	/**
@@ -42,14 +42,14 @@ class EventSequenceTest extends ServiceTestSupport {
 	 * After a rejected request the next event gets the next number, with no gap.
 	 */
 	@Test
-	void aRejectedRequestDoesNotUseUpSequenceNumbers() {
+	void aRejectedRequestDoesNotUseUpOrderNumbers() {
 		apply(event(1, BUY, "ACC1", "SEC1", 10));
 
 		assertThatThrownBy(() -> apply(event(2, BUY, "ACC1", "SEC1", 5), event(3, BUY, "ACC1", "SEC1", 0)))
 				.isInstanceOf(RuntimeException.class);
 		apply(event(4, BUY, "ACC1", "SEC1", 1));
 
-		assertThat(position("ACC1", "SEC1").events()).extracting(TradeEvent::sequence).containsExactly(1L, 2L);
+		assertThat(position("ACC1", "SEC1").events()).extracting(TradeEvent::orderNumber).containsExactly(1L, 2L);
 	}
 
 }

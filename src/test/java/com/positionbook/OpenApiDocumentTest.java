@@ -55,14 +55,14 @@ class OpenApiDocumentTest {
 	}
 
 	/**
-	 * Requests have a correlationId only. The sequence appears only in responses.
+	 * Requests have a correlationId only. The order number (orderNumber) appears only in responses.
 	 */
 	@Test
-	void clientsSendACorrelationIdAndReceiveASequenceToo() throws Exception {
+	void clientsSendACorrelationIdAndReceiveAnOrderNumberToo() throws Exception {
 		mvc.perform(get(DOCUMENT))
 				.andExpect(jsonPath("$.components.schemas.TradeEventRequest.properties.correlationId").exists())
-				.andExpect(jsonPath("$.components.schemas.TradeEventRequest.properties.sequence").doesNotExist())
-				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.sequence").exists())
+				.andExpect(jsonPath("$.components.schemas.TradeEventRequest.properties.orderNumber").doesNotExist())
+				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.orderNumber").exists())
 				.andExpect(jsonPath("$.components.schemas.TradeEvent.properties.correlationId").exists());
 	}
 

@@ -73,18 +73,24 @@ Processing events
   has to work out which half of a request was applied. If any one event is
   invalid, the whole request is rejected and the valid events in it are not
   applied either.
-- The problem statement defines no response for processing events, so every
-  position the request touched is returned with its events, like the output in
-  the examples.
+- The problem statement does not say what the endpoint that processes events
+  should return. Its examples show an output of positions, each with the events
+  behind it, so the response gives that. It holds the positions the request
+  touched, in the order they were first touched, and not the whole book. In
+  every example the two are the same, because each stream starts from an empty
+  book.
 
-Correlation IDs, sequence numbers and cancels
+Correlation IDs, order numbers and cancels
 - The ID sent with each event is a correlation ID. It is chosen by the client,
   kept exactly as sent and never rewritten, so it can be used to trace an
   event back to the system that sent it.
-- The key of an event inside the position book is a sequence number, assigned
-  by the server in the order events are applied (1, 2, 3 and so on, with no
-  gaps). Trades are assumed to arrive one after another, as this is not a
-  high frequency system, so one number per event is enough to give a total order.
+- Each event also gets an order number, assigned by the server in the order
+  events are applied (1, 2, 3 and so on, with no gaps). It is a label for the
+  order of events, and nothing is looked up by it. It is separate from the
+  correlation ID, which can repeat because a CANCEL uses the ID of the trade it
+  cancels. Trades are assumed to arrive one after another, as this is not a
+  high frequency system, so one number per event is enough to give a total
+  order. In the JSON it is the field "orderNumber".
 - A BUY or SELL needs an unused correlation ID, so a retried request cannot
   count a trade twice.
 - A CANCEL uses only the correlation ID, because its other fields are
@@ -115,6 +121,9 @@ Quantities and identifiers
   is assumed to be checked before a trade reaches the position book. It also
   means a BUY that was already partly sold can still be cancelled.
 - Unknown fields are rejected, so a misspelt field name is not ignored.
+- Reading is strict about types: an account or security sent as a number or a
+  boolean is rejected instead of being read as text, in the same way as a
+  quantity sent as text.
 
 
 WHAT HAS BEEN DONE
@@ -202,15 +211,15 @@ POST /api/v1/trade-events
     ]
 
   Example response, 200. The CANCEL event is recorded against the original
-  trade's account and security, with quantity 0. Each event carries a sequence,
-  assigned by the server.
+  trade's account and security, with quantity 0. Each event carries its order
+  number, assigned by the server.
 
     {"positions":[{
       "account":"ACC1","security":"SEC1","quantity":5,
       "events":[
-        {"sequence":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-        {"sequence":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
-        {"sequence":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+        {"orderNumber":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+        {"orderNumber":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+        {"orderNumber":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
       ]}]}
 
   Responses
@@ -234,9 +243,9 @@ GET /api/v1/positions/{account}/{security}
 
     {"account":"ACC1","security":"SEC1","quantity":5,
      "events":[
-       {"sequence":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
-       {"sequence":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
-       {"sequence":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
+       {"orderNumber":1,"correlationId":21,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+       {"orderNumber":2,"correlationId":21,"action":"CANCEL","account":"ACC1","security":"SEC1","quantity":0},
+       {"orderNumber":3,"correlationId":22,"action":"BUY","account":"ACC1","security":"SEC1","quantity":5}
      ]}
 
   Responses

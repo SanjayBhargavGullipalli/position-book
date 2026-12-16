@@ -34,7 +34,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	private final Map<PositionKey, Ledger> ledgers = new HashMap<>();
 	private final Map<Long, TradeEvent> trades = new HashMap<>();
 	private final Set<Long> cancelledIds = new HashSet<>();
-	private long nextSequence = 1;
+	private long nextOrderNumber = 1;
 
 	/**
 	 * Builds the position from its ledger. The events are a snapshot, so the history is not copied.
@@ -71,11 +71,11 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	}
 
 	/**
-	 * The sequence the next saved event will get.
+	 * The order number the next saved event will get.
 	 */
 	@Override
-	public long nextSequence() {
-		return nextSequence;
+	public long nextOrderNumber() {
+		return nextOrderNumber;
 	}
 
 	/**
@@ -88,7 +88,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 
 	/**
 	 * Remembers the trade or the cancellation, updates the ledger's quantity, appends the event to its
-	 * history and moves the sequence on.
+	 * history and moves the order number on.
 	 */
 	private void save(AppliedEvent applied) {
 		TradeEvent event = applied.event();
@@ -100,7 +100,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 		Ledger ledger = ledgers.computeIfAbsent(event.key(), key -> new Ledger());
 		ledger.quantity = applied.quantityAfter();
 		ledger.events.add(event);
-		nextSequence = event.sequence() + 1;
+		nextOrderNumber = event.orderNumber() + 1;
 	}
 
 }

@@ -56,10 +56,10 @@ public class PositionBookMapper {
 	}
 
 	/**
-	 * Converts one stored event into its API form, including the server's sequence.
+	 * Converts one stored event into its API form, including the server's order number.
 	 */
 	private TradeEventDto toDto(TradeEvent event) {
-		return new TradeEventDto(event.sequence(), event.correlationId(), ActionDto.valueOf(event.action().name()), event.key().account(),
+		return new TradeEventDto(event.orderNumber(), event.correlationId(), ActionDto.valueOf(event.action().name()), event.key().account(),
 				event.key().security(), event.quantity());
 	}
 

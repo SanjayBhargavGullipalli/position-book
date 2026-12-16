@@ -30,21 +30,21 @@ public class TradeBatch {
 	private final Set<Long> stagedCancellations = new HashSet<>();
 	private final Map<PositionKey, Long> stagedQuantities = new HashMap<>();
 	private final List<AppliedEvent> stagedEvents = new ArrayList<>();
-	private final long firstSequence;
+	private final long firstOrderNumber;
 
 	/**
-	 * Starts a batch on the repository. The first sequence number is read now, so the caller must hold the lock.
+	 * Starts a batch on the repository. The first order number is read now, so the caller must hold the lock.
 	 */
 	public TradeBatch(PositionBookRepository repository) {
 		this.repository = repository;
-		this.firstSequence = repository.nextSequence();
+		this.firstOrderNumber = repository.nextOrderNumber();
 	}
 
 	/**
-	 * The sequence the next staged event gets: after the saved ones, then one per event staged so far.
+	 * The order number the next staged event gets: after the saved ones, then one per event staged so far.
 	 */
-	long nextSequence() {
-		return firstSequence + stagedEvents.size();
+	long nextOrderNumber() {
+		return firstOrderNumber + stagedEvents.size();
 	}
 
 	/**

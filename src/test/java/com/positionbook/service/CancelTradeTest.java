@@ -82,4 +82,15 @@ class CancelTradeTest extends ServiceTestSupport {
 				.isInstanceOf(TradeConflictException.class);
 	}
 
+	/**
+	 * Nothing stops a position going below zero, so cancelling a BUY that was partly sold leaves it short.
+	 */
+	@Test
+	void cancellingAPartlySoldBuyGivesAShortPosition() {
+		apply(event(1, BUY, "ACC1", "SEC1", 100), event(2, SELL, "ACC1", "SEC1", 60));
+
+		apply(event(1, CANCEL, "ACC1", "SEC1", 0));
+
+		assertPosition("ACC1", "SEC1", -60, "1 BUY 100", "2 SELL 60", "1 CANCEL 0");
+	}
 }

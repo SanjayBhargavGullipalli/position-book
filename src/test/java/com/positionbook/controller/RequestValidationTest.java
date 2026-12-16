@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.util.Collections;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -141,4 +142,55 @@ class RequestValidationTest {
 		return mvc.perform(post(EVENTS).contentType(MediaType.APPLICATION_JSON).content(body));
 	}
 
+	/**
+	 * A value of the wrong type is refused, and the error names the field. Account and security are text,
+	 * so a number or a boolean is refused there too, and not read as "123" or "true".
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '~', textBlock = """
+			{'correlationId':'abc','action':'BUY','account':'A','security':'S','quantity':1}  | events[0].correlationId
+			{'correlationId':1.5,'action':'BUY','account':'A','security':'S','quantity':1}    | events[0].correlationId
+			{'correlationId':1,'action':'buy','account':'A','security':'S','quantity':1}      | events[0].action
+			{'correlationId':1,'action':'BUY','account':'A','security':'S','quantity':true}   | events[0].quantity
+			{'correlationId':1,'action':'BUY','account':'A','security':'S','quantity':1.0}    | events[0].quantity
+			{'correlationId':1,'action':'BUY','account':123,'security':'S','quantity':1}      | events[0].account
+			{'correlationId':1,'action':'BUY','account':1.5,'security':'S','quantity':1}      | events[0].account
+			{'correlationId':1,'action':'BUY','account':true,'security':'S','quantity':1}      | events[0].account
+			{'correlationId':1,'action':'BUY','account':'A','security':123,'quantity':1}      | events[0].security
+			{'correlationId':1,'action':'BUY','account':'A','security':false,'quantity':1}    | events[0].security
+			{'correlationId':1,'action':'BUY','account':['A'],'security':'S','quantity':1}    | events[0].account
+			""")
+	void rejectsAValueOfTheWrongType(String event, String field) throws Exception {
+		send("[" + event.replace('\'', '"') + "]")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors", hasItem(startsWith(field))));
+	}
+
+	/** The pattern allows 1 to 64 letters, digits, dots, underscores and hyphens, starting with a letter or digit. */
+	@ParameterizedTest
+	@ValueSource(strings = {"", "_x", "-x", ".x", "A B", "A/B", "\u00c4CC", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"})
+	void rejectsABadlyFormedAccountOrSecurity(String value) throws Exception {
+		send("[" + event("account", value) + "]").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors", hasItem(startsWith("events[0].account"))));
+		send("[" + event("security", value) + "]").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors", hasItem(startsWith("events[0].security"))));
+	}
+
+	/** The error says where the bad event is in the list. */
+	@Test
+	void namesThePositionOfTheInvalidEventInTheList() throws Exception {
+		String good = event("account", "A");
+		String bad = event("account", "A").replace("BUY", "HOLD");
+
+		send("[" + good + "," + bad + "]")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors", hasItem("events[1].action: is not valid")));
+	}
+
+	private static String event(String field, String value) {
+		String account = field.equals("account") ? value : "A";
+		String security = field.equals("security") ? value : "S";
+		return "{\"correlationId\":1,\"action\":\"BUY\",\"account\":\"" + account + "\",\"security\":\"" + security
+				+ "\",\"quantity\":1}";
+	}
 }

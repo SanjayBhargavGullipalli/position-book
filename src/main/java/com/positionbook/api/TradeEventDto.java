@@ -10,8 +10,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(name = "TradeEvent")
 public record TradeEventDto(
 
-		@Schema(description = "Assigned by the server. The order of events in the book.", example = "1")
-		long sequence,
+		@Schema(description = "The order number of the event in the book, assigned by the server.", example = "1")
+		long orderNumber,
 
 		@Schema(description = "The ID the client sent, kept as sent", example = "21")
 		long correlationId,

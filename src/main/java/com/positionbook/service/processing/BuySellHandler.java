@@ -40,7 +40,7 @@ public class BuySellHandler implements TradeEventHandler {
 		if (batch.findTrade(request.correlationId()).isPresent()) {
 			throw new TradeConflictException(ErrorMessages.CORRELATION_ID_ALREADY_USED.formatted(request.correlationId()));
 		}
-		TradeEvent event = new TradeEvent(batch.nextSequence(), request.correlationId(), request.action(), request.key(), quantity);
+		TradeEvent event = new TradeEvent(batch.nextOrderNumber(), request.correlationId(), request.action(), request.key(), quantity);
 		batch.stage(event, event.signedQuantity());
 	}
 

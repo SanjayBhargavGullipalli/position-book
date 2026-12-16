@@ -56,7 +56,7 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 		assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
 				"Event 1 (correlation id 1) BUY 100 on ACC1/SEC1, position now 100",
 				"Applied 1 trade events",
-				"Position ACC1 SEC1 100" + System.lineSeparator() + "    [seq: 1, correlation id: 1, BUY, ACC1, SEC1, 100]");
+				"Position ACC1 SEC1 100" + System.lineSeparator() + "    [order number: 1, correlation id: 1, BUY, ACC1, SEC1, 100]");
 	}
 
 	/**
