@@ -42,7 +42,6 @@
 		<java.version>21</java.version>
 		<springdoc.version>3.3.0</springdoc.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<surefire-report.version>3.7.0</surefire-report.version>
 		<!-- Extra JVM options for tests; other plugins can add to it. -->
 		<argLine></argLine>
 	</properties>
@@ -142,25 +141,6 @@
 								</rule>
 							</rules>
 						</configuration>
-					</execution>
-				</executions>
-			</plugin>
-			<!-- Test results as HTML: target/site/surefire-report.html -->
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-report-plugin</artifactId>
-				<version>${surefire-report.version}</version>
-				<configuration>
-					<!-- There is no source cross-reference to link to. -->
-					<linkXRef>false</linkXRef>
-				</configuration>
-				<executions>
-					<execution>
-						<id>test-report</id>
-						<phase>verify</phase>
-						<goals>
-							<goal>report-only</goal>
-						</goals>
 					</execution>
 				</executions>
 			</plugin>

@@ -33,10 +33,10 @@ ACC1 SEC1 150         [id: 1, BUY, ACC1, SEC1, 100]
                       [id: 2, BUY, ACC1, SEC1, 50]</pre>
 <p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-16 12:26:40.898 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 1 BUY 100 on ACC1/SEC1, position now 100
-2026-12-16 12:26:40.898 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 2 BUY 50 on ACC1/SEC1, position now 150
-2026-12-16 12:26:40.898 INFO  [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Applied 2 trade events
-2026-12-16 12:26:40.900 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Position ACC1 SEC1 150
+<pre>2026-12-16 13:46:12.265 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 1 BUY 100 on ACC1/SEC1, position now 100
+2026-12-16 13:46:12.265 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 2 BUY 50 on ACC1/SEC1, position now 150
+2026-12-16 13:46:12.265 INFO  [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Applied 2 trade events
+2026-12-16 13:46:12.266 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Position ACC1 SEC1 150
     [id: 1, BUY, ACC1, SEC1, 100]
     [id: 2, BUY, ACC1, SEC1, 50]</pre>
 <h2 id="ex2">2. Buying different securities</h2>
@@ -64,17 +64,17 @@ ACC1 SECXYZ 50        [id: 4, BUY, ACC1, SECXYZ, 50]
 ACC2 SECXYZ 33        [id: 5, BUY, ACC2, SECXYZ, 33]</pre>
 <p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 3 BUY 12 on ACC1/SEC1, position now 12
-2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 4 BUY 50 on ACC1/SECXYZ, position now 50
-2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 5 BUY 33 on ACC2/SECXYZ, position now 33
-2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 6 BUY 20 on ACC1/SEC1, position now 32
-2026-12-16 12:26:45.728 INFO  [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Applied 4 trade events
-2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Position ACC1 SEC1 32
+<pre>2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 3 BUY 12 on ACC1/SEC1, position now 12
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 4 BUY 50 on ACC1/SECXYZ, position now 50
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 5 BUY 33 on ACC2/SECXYZ, position now 33
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Trade 6 BUY 20 on ACC1/SEC1, position now 32
+2026-12-16 13:46:20.903 INFO  [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Applied 4 trade events
+2026-12-16 13:46:20.903 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Position ACC1 SEC1 32
     [id: 3, BUY, ACC1, SEC1, 12]
     [id: 6, BUY, ACC1, SEC1, 20]
-2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Position ACC1 SECXYZ 50
+2026-12-16 13:46:20.904 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Position ACC1 SECXYZ 50
     [id: 4, BUY, ACC1, SECXYZ, 50]
-2026-12-16 12:26:45.728 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Position ACC2 SECXYZ 33
+2026-12-16 13:46:20.904 DEBUG [http-nio-8089-exec-6] c.p.service.TradeAuditLogger - Position ACC2 SECXYZ 33
     [id: 5, BUY, ACC2, SECXYZ, 33]</pre>
 <h2 id="ex3">3. Buying and selling securities</h2>
 <h3>Request</h3>
@@ -93,10 +93,10 @@ ACC1 SEC1 50          [id: 10, BUY, ACC1, SEC1, 100]
                       [id: 11, SELL, ACC1, SEC1, 50]</pre>
 <p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-16 12:26:50.062 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Trade 10 BUY 100 on ACC1/SEC1, position now 100
-2026-12-16 12:26:50.062 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Trade 11 SELL 50 on ACC1/SEC1, position now 50
-2026-12-16 12:26:50.062 INFO  [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Applied 2 trade events
-2026-12-16 12:26:50.062 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Position ACC1 SEC1 50
+<pre>2026-12-16 13:46:30.932 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 10 BUY 100 on ACC1/SEC1, position now 100
+2026-12-16 13:46:30.933 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Trade 11 SELL 50 on ACC1/SEC1, position now 50
+2026-12-16 13:46:30.933 INFO  [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Applied 2 trade events
+2026-12-16 13:46:30.934 DEBUG [http-nio-8089-exec-3] c.p.service.TradeAuditLogger - Position ACC1 SEC1 50
     [id: 10, BUY, ACC1, SEC1, 100]
     [id: 11, SELL, ACC1, SEC1, 50]</pre>
 <h2 id="ex4">4. Cancelling events</h2>
@@ -119,11 +119,11 @@ ACC1 SEC1 5           [id: 21, BUY, ACC1, SEC1, 100]
                       [id: 22, BUY, ACC1, SEC1, 5]</pre>
 <p>The <code>id</code> in each line is the <code>correlationId</code> sent by the client.</p>
 <h3>Application log</h3>
-<pre>2026-12-16 12:26:54.948 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Trade 21 BUY 100 on ACC1/SEC1, position now 100
-2026-12-16 12:26:54.948 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Trade 21 CANCEL 0 on ACC1/SEC1, position now 0
-2026-12-16 12:26:54.948 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Trade 22 BUY 5 on ACC1/SEC1, position now 5
-2026-12-16 12:26:54.948 INFO  [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Applied 3 trade events
-2026-12-16 12:26:54.948 DEBUG [http-nio-8089-exec-2] c.p.service.TradeAuditLogger - Position ACC1 SEC1 5
+<pre>2026-12-16 13:46:42.155 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 21 BUY 100 on ACC1/SEC1, position now 100
+2026-12-16 13:46:42.155 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 21 CANCEL 0 on ACC1/SEC1, position now 0
+2026-12-16 13:46:42.155 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Trade 22 BUY 5 on ACC1/SEC1, position now 5
+2026-12-16 13:46:42.155 INFO  [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Applied 3 trade events
+2026-12-16 13:46:42.157 DEBUG [http-nio-8089-exec-1] c.p.service.TradeAuditLogger - Position ACC1 SEC1 5
     [id: 21, BUY, ACC1, SEC1, 100]
     [id: 21, CANCEL, ACC1, SEC1, 0]
     [id: 22, BUY, ACC1, SEC1, 5]</pre>

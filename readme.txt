@@ -44,12 +44,30 @@ Design goals added for this solution:
  NFR8  Observability            Logs, plus health and metrics endpoints.
  NFR9  Maintainability          Layered code, with the API document
                                 generated from the code.
- NFR10 Security                 Only health, metrics, swagger and
-                                evidence are exposed by Actuator, and errors hide internal
-                                details.
+ NFR10 Security                 Only health, metrics, swagger and evidence
+                                are exposed by Actuator, and errors hide
+                                internal details.
 
-Out of scope: authentication, rate limiting, persistence, running more than one
-instance, and limits on how much history is kept.
+
+SCOPE
+-----
+
+In scope
+- Processing BUY, SELL and CANCEL events and keeping a position per account and
+  security, with the history of events behind it.
+- Reading a position by account and security.
+- Input validation, clear errors, logging, tests with coverage, and API
+  documentation generated from the code.
+- Safe handling of parallel requests inside one running instance.
+
+Out of scope
+- Authentication and rate limiting (see "Security and traffic control").
+- Persistence (see "Storage").
+- Running more than one instance. Each instance would have its own memory and
+  its own lock, so positions would differ between instances.
+- Limits on how much history is kept for a position.
+- Trade rules beyond the problem statement, such as prices, settlement or
+  checks on who may sell short.
 
 
 ASSUMPTIONS AND RATIONALE
@@ -123,6 +141,121 @@ Quantities and identifiers
   quantity sent as text.
 
 
+DESIGN
+------
+
+Data in memory
+  The repository keeps three structures, all plain Java collections:
+
+    ledgers        HashMap  PositionKey (account + security) -> Ledger
+    trades         HashMap  correlationId -> the BUY or SELL with that ID
+    cancelledIds   HashSet  correlationIds that have been cancelled
+
+  A Ledger holds the current quantity and the events behind the position, in
+  an append only list. Reading a position needs no copy of that list: it
+  returns a read only view of the events added so far, and later additions
+  cannot change that view. Looking a position up by account and security, and
+  looking a trade up by correlation ID, are both constant time.
+
+  Example after BUY 100 (ID 21) on ACC1/SEC1:
+
+    trades         21 -> BUY 100 ACC1/SEC1
+    cancelledIds   (empty)
+    ledgers        ACC1/SEC1 -> quantity 100, events [21 BUY 100]
+
+How a request is applied
+  1. The controller reads and validates the JSON. Anything invalid is rejected
+     here with 400 or 415, before the business rules run.
+  2. The mapper builds domain requests, and the service takes the lock.
+  3. A TradeBatch is created for the request. It holds the changes of this
+     request only: staged trades, staged cancellations, staged quantities and
+     staged events. It reads saved data through the repository but writes
+     nothing to it.
+  4. Each event goes to the handler for its action. BuySellHandler checks the
+     quantity and that the ID is unused. CancelHandler checks that the trade
+     exists and is not cancelled yet. Because the batch is checked first, a
+     CANCEL can cancel a BUY sent earlier in the same request.
+  5. If every event passed, commit() saves all staged events to the repository
+     in one go. If any event failed, an exception ends the request, the batch is
+     discarded and the repository was never touched. This is why a request is
+     all or nothing.
+  6. Still under the lock, the service reads the positions the request touched.
+     The lock is then released, the result is logged and the response is built.
+
+  Handlers follow the Strategy pattern, one per kind of event. The service
+  fails at start up if an action has no handler, so a missing handler cannot
+  show up at run time.
+
+Parallel requests and the lock
+  The service holds one lock. Every write and every read runs inside it, so
+  requests are handled one at a time. The lock is global and not per account or
+  per security.
+
+  Only the business rules and the map updates are inside the lock. Parsing,
+  validation and mapping happen before it, and logging happens after it, so a
+  slow client or a slow log write never holds up other requests.
+
+  What this gives:
+  - No lost updates. Two parallel BUYs on one position are applied one after the
+    other, and the second reads the quantity the first wrote. 100 and 50 give
+    150 in either order.
+  - Different securities of the same account also queue. The result is
+    correct, only throughput is limited.
+  - A correlation ID can be used once. The check that it is unused and the
+    saving happen under one lock, so of any number of requests racing with the
+    same ID, one succeeds and the rest get 409. The same holds for racing
+    CANCELs of one trade.
+  - A reader never sees half a request, because GET takes the same lock.
+  - A failing request cannot block others. Java releases a synchronized lock
+    when an exception leaves the block, and nothing was saved before commit().
+  - Plain HashMaps are safe, because every access is inside the lock, and
+    synchronized also makes each thread see the latest values. No concurrent
+    collections are needed.
+
+  Why one lock and not one per position: a request can touch several positions
+  and must stay all or nothing. Locking per position would need the locks to be
+  taken in a fixed order to avoid deadlock, and a failure halfway would need an
+  undo. The work inside the lock is a few map lookups, and trades are assumed
+  to arrive one after another, so one lock is the simpler and safer choice. It
+  can be revisited if the load grows.
+
+Decisions and reasons
+  Decision                         Reason
+  -------------------------------  ----------------------------------------------
+  POST for processing events       A request adds new events and is not an
+                                   idempotent replace of a known resource, which
+                                   is what PUT means. Repeating a request is
+                                   safe anyway: the used IDs give a 409.
+  Client correlation ID as the     The client's ID stays the source of truth and
+  only ID, no server generated     can be traced across systems. The order of
+  key                              events is the order in the history. A
+                                   server number would add a second ID to
+                                   explain and no information the history
+                                   does not already hold.
+  Code first API                   The service owns the API, so the classes
+                                   come first and the OpenAPI document is
+                                   generated from them. A test checks the
+                                   document against the code.
+  Staged batch, then commit        Gives all or nothing without needing undo.
+                                   Nothing is saved until every event passed.
+  Handlers per action              A new kind of event is a new handler, with no
+                                   change to the service.
+  Plain collections, repository    Meets "in memory, not in a database". The
+  behind an interface              interface lets a persistent store replace it
+                                   without touching the service.
+  Append only history with a       Reading a position does not copy its whole
+  read only view                   history while the lock is held. At 100,000
+                                   events a write went from about 268 to 2
+                                   microseconds in a simple benchmark.
+  Problem format for errors        RFC 9457 is a standard, and clients can read
+                                   status, title and detail the same way for
+                                   every error.
+  Only needed Actuator endpoints   Endpoints such as env and heapdump can leak
+                                   internal data, so only health, metrics,
+                                   swagger and evidence are exposed, and all
+                                   others are switched off.
+
+
 WHAT HAS BEEN DONE
 ------------------
 
@@ -145,9 +278,7 @@ WHAT HAS BEEN DONE
     90% for branches.
  9. Logging: each applied trade, the resulting position with its drilldown, and
     the reason for a rejected request.
-10. Performance: a constant time history snapshot replaced a full copy made
-    while holding the lock. In a simple benchmark, a write at 100,000 events
-    went from about 268 to 2 microseconds.
+10. Performance: the history snapshot is constant time (see Design).
 11. Leak check: under repeated load with a 256 MB heap, two problems were found
     and fixed. A single 293 KB request ran the application out of memory, so
     requests are now limited while they are read. Memory grew with each unknown
@@ -270,14 +401,14 @@ CODE LAYOUT (src/main/java/com/positionbook)
 --------------------------------------------
 
   api/                  request and response classes, with OpenAPI annotations
-  config/               API document title and version
-  actuator/             the HTML page at /actuator/swagger
+  config/               API document title and version, strict reading of JSON text
+  actuator/             the HTML pages at /actuator/swagger and /actuator/evidence
   constants/            API paths, limits and error messages
   controller/           HTTP endpoints and input validation
   mapper/               converts between API classes and the domain model
   service/              locking and logging
   service/processing/   business rules, one handler per kind of event
-  repository/           in memory storage
+  repository/           in memory storage: the HashMaps and the append only list
   model/                domain records
   exception/            errors and how they become responses
 
@@ -291,9 +422,37 @@ Results of running the sample streams on the running application, and the
 rules for quantities, are shown at /actuator/evidence. The page is the file
 src/main/resources/evidence/test-evidence.html.
 
-"mvn verify" also writes the test results and coverage as HTML:
-  target/reports/surefire.html        test results
+"mvn verify" also writes the coverage report as HTML:
   target/site/jacoco/index.html       coverage
+
+Parallel request test
+A script sent parallel requests (50 threads at a time) to the running
+application, with unique correlation IDs and accounts for each run. 22 checks
+were made, and all passed.
+
+  Check                                                 Result
+  ----------------------------------------------------  -----------------------
+  300 BUYs, same account and security                   quantity 300, none lost
+  300 BUYs, same account, 6 securities                  exactly 100 each
+  100 BUYs, 5 accounts, same security                   exactly 20 each
+  30 requests with the same ID, BUY only and BUY/SELL   one 200, 29 are 409
+  30 CANCELs of the same trade                          one 200, 29 are 409
+  100 BUYs and 100 SELLs together                       position ends at 0
+  100 SELLs (short position)                            quantity -100
+  100 requests of BUY, CANCEL, BUY                      quantity 100
+  200 two-event requests mixed with 200 reads           no half applied read,
+                                                        final quantity 400
+  40 requests failing on the last event                 all 400, nothing stored
+  10 requests pushing the quantity past the long limit  one 200, nine 400
+  One request with 1000 events, and one with 1001       1000 accepted, 1001 is 400
+  120 invalid requests of 12 kinds                      all 400
+  60 malformed bodies                                   all 400, nothing stored
+  100 reads of unknown positions                        all 404
+  400 mixed valid, invalid, read and duplicate requests quantity equals the
+                                                        number of events
+  Health after the run                                  UP
+
+The same rules are also covered by PositionBookConcurrencyTest in the build.
 
 
 KNOWN LIMITS
@@ -303,6 +462,7 @@ KNOWN LIMITS
   with that history. This matches the sample output.
 - The DEBUG log prints that history too. For heavier use, com.positionbook
   should be set to INFO.
-- One lock serialises all requests. It is simple and makes each request atomic.
+- One lock serialises all requests, as explained under "Parallel requests and
+  the lock".
 - History is kept without limit, at about 240 bytes per trade, and is lost on
   restart. The application runs as a single instance.
