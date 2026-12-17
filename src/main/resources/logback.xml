@@ -11,8 +11,8 @@
         </encoder>
     </appender>
 
-    <!-- Our own classes. Change to INFO to hide the line logged for every event. -->
-    <logger name="com.positionbook" level="DEBUG"/>
+    <!-- Our own classes. Set to DEBUG to log a line for every event and each position with its history. -->
+    <logger name="com.positionbook" level="INFO"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

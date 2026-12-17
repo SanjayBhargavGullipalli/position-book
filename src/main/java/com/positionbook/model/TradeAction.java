@@ -7,5 +7,20 @@ package com.positionbook.model;
  * @author Sanjay Bhargav Gullipalli
  */
 public enum TradeAction {
-	BUY, SELL, CANCEL
+	BUY(false), SELL(false), CANCEL(true);
+
+	private final boolean cancelsTrade;
+
+	TradeAction(boolean cancelsTrade) {
+		this.cancelsTrade = cancelsTrade;
+	}
+
+	/**
+	 * True if the action reverses an earlier trade and so repeats its correlation ID. False if it starts
+	 * a trade of its own.
+	 */
+	public boolean cancelsTrade() {
+		return cancelsTrade;
+	}
+
 }

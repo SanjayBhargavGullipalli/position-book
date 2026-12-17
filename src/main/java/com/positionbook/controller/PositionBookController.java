@@ -48,20 +48,21 @@ public class PositionBookController {
 		this.mapper = mapper;
 	}
 
-	@Operation(operationId = "processTradeEvents", summary = "Apply a batch of trade events, in order, all or nothing",
-			description = "At most 5,000 events, so one request cannot hold the book's lock for long. "
-					+ "The response holds every position the request touched, with its events.")
-	@ApiResponse(responseCode = "200", description = "Every event was applied")
-	@ApiResponse(responseCode = "400", description = "An event is invalid. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
-	@ApiResponse(responseCode = "409", description = "A correlation ID was already used, or a trade was already cancelled. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
-	@ApiResponse(responseCode = "415", description = "The body is not application/json", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
-	@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
-	@PostMapping(path = ApiConstants.TRADE_EVENTS_PATH, consumes = MediaType.APPLICATION_JSON_VALUE,
-			produces = MediaType.APPLICATION_JSON_VALUE)
 	/**
 	 * Applies a batch of trade events, all or nothing. The list size and each event are validated
 	 * before this method runs, so it only sees well formed input.
 	 */
+	@Operation(operationId = "processTradeEvents", summary = "Apply a batch of trade events, in order, all or nothing",
+			description = "At most 5,000 events, so one request cannot hold the book's lock for long. "
+					+ "A BUY or SELL identical to a saved one is a replay: it is accepted and not applied again. "
+					+ "The response holds every position the request touched, with its events.")
+	@ApiResponse(responseCode = "200", description = "Every event was applied")
+	@ApiResponse(responseCode = "400", description = "An event is invalid. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "409", description = "A correlation ID was already used by a different trade, or a trade was already cancelled. Nothing was applied", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "415", description = "The body is not application/json", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = ApiConstants.PROBLEM_JSON, schema = @Schema(implementation = ProblemDto.class)))
+	@PostMapping(path = ApiConstants.TRADE_EVENTS_PATH, consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE)
 	public TradeEventsResponseDto processTradeEvents(
 			@RequestBody @Size(min = ApiConstants.MIN_EVENTS_PER_REQUEST, max = ApiConstants.MAX_EVENTS_PER_REQUEST) List<@NotNull @Valid TradeEventRequestDto> events) {
 		BatchResult result = positionBookService.processTradeEvents(mapper.toRequests(events));

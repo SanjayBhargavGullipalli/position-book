@@ -85,13 +85,12 @@ class PositionBookConcurrencyTest extends ServiceTestSupport {
 	@Test
 	void onlyOneOfManyRacingRequestsWinsACorrelationId() throws Exception {
 		List<Callable<Object>> tasks = IntStream.range(0, 20)
-				.<Callable<Object>>mapToObj(i -> () -> tryApply(event(77, BUY, "ACC1", "SEC1", 1)))
+				.<Callable<Object>>mapToObj(i -> () -> tryApply(event(77, BUY, "ACC1", "SEC1", i + 1)))
 				.toList();
 
 		List<Object> results = runInParallel(tasks);
 
 		assertThat(results).containsOnlyOnce(true).hasSize(20);
-		assertThat(position("ACC1", "SEC1").quantity()).isEqualTo(1);
 		assertThat(position("ACC1", "SEC1").events()).hasSize(1);
 	}
 
@@ -110,6 +109,22 @@ class PositionBookConcurrencyTest extends ServiceTestSupport {
 		assertThat(results).containsOnlyOnce(true).hasSize(10);
 		assertThat(position("ACC1", "SEC1").quantity()).isZero();
 		assertThat(position("ACC1", "SEC1").events()).hasSize(2);
+	}
+
+	/**
+	 * Many identical requests racing, as retries do, are all accepted and the trade is applied once.
+	 */
+	@Test
+	void identicalRacingRequestsApplyTheTradeOnce() throws Exception {
+		List<Callable<Object>> tasks = IntStream.range(0, 20)
+				.<Callable<Object>>mapToObj(i -> () -> tryApply(event(78, BUY, "ACC1", "SEC1", 5)))
+				.toList();
+
+		List<Object> results = runInParallel(tasks);
+
+		assertThat(results).containsOnly(true);
+		assertThat(position("ACC1", "SEC1").quantity()).isEqualTo(5);
+		assertThat(position("ACC1", "SEC1").events()).hasSize(1);
 	}
 
 }

@@ -17,16 +17,43 @@ import static com.positionbook.model.TradeAction.SELL;
 class CancelTradeTest extends ServiceTestSupport {
 
 	/**
-	 * The account and security sent with a CANCEL are ignored. The original trade's position is changed.
+	 * A CANCEL naming another account or security than the trade is refused, and nothing is changed.
 	 */
 	@Test
-	void usesOnlyTheCorrelationId() {
+	void refusesAnAccountOrSecurityThatDiffersFromTheTrade() {
 		apply(event(1, BUY, "ACC1", "SEC1", 100));
 
-		apply(event(1, CANCEL, "OTHER", "OTHER", 999));
+		assertThatThrownBy(() -> apply(event(1, CANCEL, "OTHER", "SEC1", 0)))
+				.isInstanceOf(InvalidTradeException.class).hasMessageContaining("do not match");
+		assertThatThrownBy(() -> apply(event(1, CANCEL, "ACC1", "OTHER", 0)))
+				.isInstanceOf(InvalidTradeException.class).hasMessageContaining("do not match");
+
+		assertPosition("ACC1", "SEC1", 100, "1 BUY 100");
+		assertNoPosition("OTHER", "SEC1");
+	}
+
+	/**
+	 * The quantity sent with a CANCEL is ignored. The original trade's position is changed.
+	 */
+	@Test
+	void ignoresTheQuantity() {
+		apply(event(1, BUY, "ACC1", "SEC1", 100));
+
+		apply(event(1, CANCEL, "ACC1", "SEC1", 999));
 
 		assertPosition("ACC1", "SEC1", 0, "1 BUY 100", "1 CANCEL 0");
-		assertNoPosition("OTHER", "OTHER");
+	}
+
+	/**
+	 * The account and security are also checked against a trade sent earlier in the same request,
+	 * and the whole request is refused.
+	 */
+	@Test
+	void refusesAMismatchedCancelOfATradeInTheSameRequest() {
+		assertThatThrownBy(() -> apply(event(1, BUY, "ACC1", "SEC1", 100), event(1, CANCEL, "ACC1", "OTHER", 0)))
+				.isInstanceOf(InvalidTradeException.class).hasMessageContaining("do not match");
+
+		assertNoPosition("ACC1", "SEC1");
 	}
 
 	/**
@@ -72,13 +99,13 @@ class CancelTradeTest extends ServiceTestSupport {
 	}
 
 	/**
-	 * After a cancel, the correlation ID still cannot be used for a new trade.
+	 * After a cancel, the correlation ID still cannot be used for a different trade.
 	 */
 	@Test
 	void doesNotFreeTheCorrelationId() {
 		apply(event(1, BUY, "ACC1", "SEC1", 100), event(1, CANCEL, "ACC1", "SEC1", 0));
 
-		assertThatThrownBy(() -> apply(event(1, BUY, "ACC1", "SEC1", 100)))
+		assertThatThrownBy(() -> apply(event(1, BUY, "ACC1", "SEC1", 50)))
 				.isInstanceOf(TradeConflictException.class);
 	}
 

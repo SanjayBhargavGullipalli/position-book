@@ -89,10 +89,12 @@ the strict reading are stricter forms of the input validation that is asked for.
                                     the problem statement.
   /actuator/health and              Health check and metrics for operations.
   /actuator/metrics
-  Correlation ID checks             A reused ID gives 409, so a retried request
-                                    cannot count a trade twice.
-  Strict JSON reading               Unknown fields, decimals and numbers sent as
-                                    text are rejected, and request size is limited.
+  Correlation ID checks             An ID used by a different trade gives 409. The
+                                    same trade sent again is a replay, accepted and
+                                    not applied twice, so a retry is safe.
+  Strict JSON reading               Unknown fields, duplicate keys, decimals and
+                                    numbers sent as text are rejected, and request
+                                    size is limited.
   Error format (RFC 9457)           One standard shape for every error.
   Audit logging                     Each applied trade, the resulting position
                                     and the reason for a rejected request.
@@ -137,10 +139,17 @@ Correlation IDs and cancels
   event back to the system that sent it.
 - A CANCEL repeats the ID of the trade it cancels, as the problem statement
   defines it, so the ID identifies a trade and not a single event.
-- A BUY or SELL needs an unused correlation ID, so a retried request cannot
-  count a trade twice.
-- A CANCEL uses only the correlation ID, because its other fields are
-  meaningless.
+- A BUY or SELL needs an unused correlation ID. An ID used by a different
+  trade (another action, account, security or quantity) gives 409.
+- A BUY or SELL identical to one already saved is a replay, for example a retry
+  after a lost response. It is accepted with 200, applied once only, and the
+  response shows the position as it stands. A client can therefore retry any
+  request without telling a retry from a clash. Only a trade saved by an earlier
+  request can be replayed: the same trade twice in one request is still a 409.
+  A repeated CANCEL stays a 409, because a second cancel is refused by rule.
+- A CANCEL finds its trade by correlation ID, and its account and security must
+  match that trade, otherwise it is rejected with 400, so a cancel aimed at the
+  wrong position is not applied silently. Its quantity is meaningless and ignored.
 - A cancelled trade stays in the history, followed by the CANCEL with
   quantity 0.
 
@@ -199,12 +208,14 @@ How a request is applied
      here with 400 or 415, before the business rules run.
   2. The mapper builds domain requests, and the service takes the lock.
   3. A TradeBatch is created for the request. It holds the changes of this
-     request only: staged trades, staged cancellations, staged quantities and
-     staged events. It reads saved data through the repository but writes
-     nothing to it.
+     request only: staged trades and cancellations (in a CorrelationIndex),
+     staged quantities and staged events. It reads saved data through the
+     repository but writes nothing to it. Handlers see it only through the
+     TradeStaging interface.
   4. Each event goes to the handler for its action. BuySellHandler checks the
-     quantity and that the ID is unused. CancelHandler checks that the trade
-     exists and is not cancelled yet. Because the batch is checked first, a
+     quantity and that the ID is unused or a replay. CancelHandler checks that
+     the trade exists, that the account and security match it, and that it is
+     not cancelled yet. Because the batch is checked first, a
      CANCEL can cancel a BUY sent earlier in the same request.
   5. If every event passed, commit() saves all staged events to the repository
      in one go. If any event failed, an exception ends the request, the batch is
@@ -214,8 +225,11 @@ How a request is applied
      The lock is then released, the result is logged and the response is built.
 
   Handlers follow the Strategy pattern, one per kind of event. The service
-  fails at start up if an action has no handler, so a missing handler cannot
-  show up at run time.
+  fails at start up if an action has no handler or has more than one, so
+  neither can show up at run time. Handlers depend on the TradeStaging
+  interface and not on TradeBatch, so a unit test can give them a small fake.
+  The rule for what counts as a trade and what counts as a cancellation sits in
+  one class, CorrelationIndex, which asks TradeAction.cancelsTrade().
 
 Parallel requests and the lock
   The service holds one lock. Every write and every read runs inside it, so
@@ -234,7 +248,8 @@ Parallel requests and the lock
     correct, only throughput is limited.
   - A correlation ID can be used once. The check that it is unused and the
     saving happen under one lock, so of any number of requests racing with the
-    same ID, one succeeds and the rest get 409. The same holds for racing
+    same ID, one is applied. Identical ones are replays and get 200, different
+    ones get 409. The same holds for racing
     CANCELs of one trade.
   - A reader never sees half a request, because GET takes the same lock.
   - A failing request cannot block others. Java releases a synchronized lock
@@ -256,7 +271,8 @@ Decisions and reasons
   POST for processing events       A request adds new events and is not an
                                    idempotent replace of a known resource, which
                                    is what PUT means. Repeating a request is
-                                   safe anyway: the used IDs give a 409.
+                                   safe anyway: an identical trade is a replay
+                                   and is not applied twice.
   Client correlation ID as the     The client's ID stays the source of truth and
   only ID, no server generated     can be traced across systems. The order of
   key                              events is the order in the history. A
@@ -386,9 +402,11 @@ POST /api/v1/trade-events
     ------  -------------------------------------------------------------------
     200     Every event was applied.
     400     An event is invalid: a missing or wrong field, a quantity below 1, a
-            CANCEL for a correlationId that was never used, or a quantity that
+            CANCEL for a correlationId that was never used or with an account or
+            security that differs from the trade's, or a quantity that
             would overflow. Nothing was applied.
-    409     A BUY or SELL reused a correlationId, or a trade was cancelled twice.
+    409     A BUY or SELL reused a correlationId of a different trade, or a trade
+            was cancelled twice.
             Nothing was applied.
     415     The body is not application/json.
     500     Unexpected error. The body gives no detail, which is only logged.
@@ -425,22 +443,25 @@ Errors
 
   Business rule errors give the reason in "detail":
 
-    {"title":"Conflict","status":409,"detail":"Correlation id 1 has already been used"}
+    {"title":"Conflict","status":409,"detail":"Correlation id 1 has already been used by a different trade"}
 
 
 CODE LAYOUT (src/main/java/com/positionbook)
 --------------------------------------------
 
   api/                  request and response classes, with OpenAPI annotations
-  config/               API document title and version, strict reading of JSON text
+  config/               API document title and version, strict reading of JSON text,
+                        encoded slash in the path left to the identifier check
   actuator/             the HTML pages at /actuator/swagger and /actuator/evidence
   constants/            API paths, limits and error messages
   controller/           HTTP endpoints and input validation
   mapper/               converts between API classes and the domain model
   service/              locking and logging
-  service/processing/   business rules, one handler per kind of event
+  service/processing/   business rules, one handler per kind of event, the
+                        TradeStaging interface they use and its TradeBatch
   repository/           in memory storage: the HashMaps and the append only list
-  model/                domain records
+  model/                domain records, and CorrelationIndex (lookup of trades and
+                        cancellations by correlation ID)
   exception/            errors and how they become responses
 
 A request flows from controller to service to handler to repository.
@@ -469,7 +490,7 @@ were made, and all passed.
   300 BUYs, same account and security                   quantity 300, none lost
   300 BUYs, same account, 6 securities                  exactly 100 each
   100 BUYs, 5 accounts, same security                   exactly 20 each
-  30 requests with the same ID, BUY only and BUY/SELL   one 200, 29 are 409
+  30 requests with the same ID, different trades        one 200, 29 are 409
   30 CANCELs of the same trade                          one 200, 29 are 409
   100 BUYs and 100 SELLs together                       position ends at 0
   100 SELLs (short position)                            quantity -100
@@ -494,8 +515,8 @@ KNOWN LIMITS
 
 - A response carries the full history of every touched position, so it grows
   with that history. This matches the sample output.
-- The DEBUG log prints that history too. For heavier use, com.positionbook
-  should be set to INFO.
+- The DEBUG log prints that history too. It is off by default (com.positionbook
+  is set to INFO in logback.xml) and should stay off for heavy use.
 - One lock serialises all requests, as explained under "Parallel requests and
   the lock".
 - History is kept without limit, at about 240 bytes per trade, and is lost on

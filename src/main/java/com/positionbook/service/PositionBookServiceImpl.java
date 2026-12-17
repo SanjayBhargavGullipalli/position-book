@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Writing and reading hold the same lock, so a reader never sees half a request. Logging happens
@@ -41,8 +42,11 @@ public class PositionBookServiceImpl implements PositionBookService {
 			TradeAuditLogger auditLogger) {
 		this.repository = repository;
 		this.auditLogger = auditLogger;
-		handlers.forEach(handler -> handler.supportedActions()
-				.forEach(action -> this.handlers.put(action, handler)));
+		handlers.forEach(handler -> handler.supportedActions().forEach(action -> {
+			if (this.handlers.putIfAbsent(action, handler) != null) {
+				throw new IllegalStateException("More than one handler for action " + action);
+			}
+		}));
 		if (this.handlers.size() != TradeAction.values().length) {
 			throw new IllegalStateException("Every trade action needs a handler, found " + this.handlers.keySet());
 		}
@@ -66,17 +70,20 @@ public class PositionBookServiceImpl implements PositionBookService {
 	}
 
 	/**
-	 * Reads under the same lock as writes, so a reader never sees half a request.
+	 * Reads under the same lock as writes, so a reader never sees half a request. A miss is logged
+	 * after the lock is released.
 	 */
 	@Override
 	public Position getPosition(PositionKey key) {
+		Optional<Position> found;
 		synchronized (lock) {
-			return repository.findPosition(key).orElseThrow(() -> {
-				auditLogger.notFound(key);
-				return new PositionNotFoundException(
-						ErrorMessages.POSITION_NOT_FOUND.formatted(key.account(), key.security()));
-			});
+			found = repository.findPosition(key);
 		}
+		return found.orElseThrow(() -> {
+			auditLogger.notFound(key);
+			return new PositionNotFoundException(
+					ErrorMessages.POSITION_NOT_FOUND.formatted(key.account(), key.security()));
+		});
 	}
 
 	/**
@@ -89,9 +96,7 @@ public class PositionBookServiceImpl implements PositionBookService {
 			requests.forEach(request -> handlers.get(request.action()).handle(request, batch));
 			List<AppliedEvent> applied = batch.commit();
 			// Read the touched positions while still holding the lock.
-			List<Position> positions = applied.stream()
-					.map(change -> change.event().key())
-					.distinct()
+			List<Position> positions = batch.touchedKeys().stream()
 					.map(key -> repository.findPosition(key).orElseThrow())
 					.toList();
 			return new BatchResult(applied, positions);
