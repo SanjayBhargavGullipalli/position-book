@@ -27,23 +27,26 @@ class TradeAuditLoggerTest extends ServiceTestSupport {
 	private Level originalLevel;
 
 	/**
-	 * Sets the level to DEBUG and starts collecting the log lines.
+	 * Sets the level to DEBUG and starts collecting the log lines. They are not passed on to the console,
+	 * so the build output stays free of them.
 	 */
 	@BeforeEach
 	void captureLog() {
 		originalLevel = logger.getLevel();
 		logger.setLevel(Level.DEBUG);
+		logger.setAdditive(false);
 		appender.start();
 		logger.addAppender(appender);
 	}
 
 	/**
-	 * Removes the appender and puts the original level back, so other tests are not affected.
+	 * Removes the appender and puts the original level and additivity back, so other tests are not affected.
 	 */
 	@AfterEach
 	void restoreLog() {
 		logger.detachAppender(appender);
 		logger.setLevel(originalLevel);
+		logger.setAdditive(true);
 	}
 
 	/**

@@ -86,6 +86,24 @@ class RequestValidationTest {
 				.andExpect(jsonPath("$.detail").value(detail));
 	}
 
+	/**
+	 * A key sent twice in an event is rejected, whichever key it is and whichever event it is in,
+	 * so the last value cannot silently win.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"[{\"correlationId\":1,\"action\":\"BUY\",\"account\":\"A\",\"security\":\"S\",\"quantity\":1,\"quantity\":2}]",
+			"[{\"correlationId\":1,\"correlationId\":2,\"action\":\"BUY\",\"account\":\"A\",\"security\":\"S\",\"quantity\":1}]",
+			"[{\"correlationId\":1,\"action\":\"BUY\",\"action\":\"SELL\",\"account\":\"A\",\"security\":\"S\",\"quantity\":1}]",
+			"[{\"correlationId\":1,\"action\":\"BUY\",\"account\":\"A\",\"account\":\"B\",\"security\":\"S\",\"quantity\":1}]",
+			"[{\"correlationId\":1,\"action\":\"BUY\",\"account\":\"A\",\"security\":\"S\",\"quantity\":1},"
+					+ "{\"correlationId\":2,\"action\":\"BUY\",\"account\":\"A\",\"security\":\"S\",\"security\":\"T\",\"quantity\":1}]"})
+	void rejectsADuplicateKey(String body) throws Exception {
+		send(body)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Request body is not a valid list of trade events"));
+	}
+
 	/** Without a limit while reading, a request like this exhausts the memory. */
 	@Test
 	void stopsReadingAnOversizedRequest() throws Exception {

@@ -9,6 +9,7 @@ import com.positionbook.model.TradeAction;
 import com.positionbook.model.TradeRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -205,4 +206,73 @@ class TradeRulesTest extends ServiceTestSupport {
 
 		assertNoPosition("ACC1", "SEC1");
 	}
+	/**
+	 * The same trade sent again, as after a lost response, is accepted and not applied twice. The
+	 * result still shows the position.
+	 */
+	@Test
+	void aReplayOfASavedTradeChangesNothing() {
+		apply(event(1, BUY, "ACC1", "SEC1", 100));
+
+		BatchResult replay = apply(event(1, BUY, "ACC1", "SEC1", 100));
+
+		assertThat(replay.appliedEvents()).isEmpty();
+		assertThat(replay.positions()).extracting(Position::quantity).containsExactly(100L);
+		assertPosition("ACC1", "SEC1", 100, "1 BUY 100");
+	}
+
+	/**
+	 * A replay can sit in a request with new trades, and each position is reported once, in the order touched.
+	 */
+	@Test
+	void aReplayCanBeMixedWithNewTrades() {
+		apply(event(1, BUY, "ACC1", "SEC1", 100));
+
+		BatchResult result = apply(event(2, BUY, "ACC2", "SEC2", 3), event(1, BUY, "ACC1", "SEC1", 100),
+				event(3, SELL, "ACC1", "SEC1", 10));
+
+		assertThat(result.appliedEvents()).hasSize(2);
+		assertThat(result.positions()).extracting(position -> position.key().account()).containsExactly("ACC2", "ACC1");
+		assertPosition("ACC1", "SEC1", 90, "1 BUY 100", "3 SELL 10");
+	}
+
+	/**
+	 * A replay of a trade that was cancelled since is still accepted and does not undo the cancel.
+	 */
+	@Test
+	void aReplayOfACancelledTradeDoesNotUndoTheCancel() {
+		apply(event(1, BUY, "ACC1", "SEC1", 100), event(1, CANCEL, "ACC1", "SEC1", 0));
+
+		apply(event(1, BUY, "ACC1", "SEC1", 100));
+
+		assertPosition("ACC1", "SEC1", 0, "1 BUY 100", "1 CANCEL 0");
+	}
+
+	/**
+	 * A used ID with any other action, account, security or quantity is a different trade, so a conflict.
+	 */
+	@ParameterizedTest
+	@CsvSource({"SELL,ACC1,SEC1,100", "BUY,ACC2,SEC1,100", "BUY,ACC1,SEC2,100", "BUY,ACC1,SEC1,99"})
+	void aDifferentTradeWithAUsedIdIsAConflict(TradeAction action, String account, String security, long quantity) {
+		apply(event(1, BUY, "ACC1", "SEC1", 100));
+
+		assertThatThrownBy(() -> apply(event(1, action, account, security, quantity)))
+				.isInstanceOf(TradeConflictException.class)
+				.hasMessageContaining("by a different trade");
+
+		assertPosition("ACC1", "SEC1", 100, "1 BUY 100");
+	}
+
+	/**
+	 * Only a trade saved by an earlier request can be replayed. The same trade twice in one request
+	 * is still refused.
+	 */
+	@Test
+	void anIdenticalTradeTwiceInOneRequestIsStillAConflict() {
+		assertThatThrownBy(() -> apply(event(5, BUY, "ACC1", "SEC1", 10), event(5, BUY, "ACC1", "SEC1", 10)))
+				.isInstanceOf(TradeConflictException.class);
+
+		assertNoPosition("ACC1", "SEC1");
+	}
+
 }

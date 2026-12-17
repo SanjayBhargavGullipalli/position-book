@@ -22,6 +22,6 @@ public interface TradeEventHandler {
 	 * Checks the rules for one request and stages its effect on the batch. It throws if a rule is
 	 * broken. Nothing is stored until the batch is committed.
 	 */
-	void handle(TradeRequest request, TradeBatch batch);
+	void handle(TradeRequest request, TradeStaging staging);
 
 }

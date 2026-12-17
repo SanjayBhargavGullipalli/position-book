@@ -1,18 +1,16 @@
 package com.positionbook.repository;
 
 import com.positionbook.model.AppliedEvent;
+import com.positionbook.model.CorrelationIndex;
 import com.positionbook.model.Position;
 import com.positionbook.model.PositionKey;
-import com.positionbook.model.TradeAction;
 import com.positionbook.model.TradeEvent;
 import org.springframework.stereotype.Repository;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Keeps all positions and trades in memory, in HashMaps and lists. It is not thread safe on its own:
@@ -32,8 +30,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	}
 
 	private final Map<PositionKey, Ledger> ledgers = new HashMap<>();
-	private final Map<Long, TradeEvent> trades = new HashMap<>();
-	private final Set<Long> cancelledIds = new HashSet<>();
+	private final CorrelationIndex index = new CorrelationIndex();
 
 	/**
 	 * Builds the position from its ledger. The events are a snapshot, so the history is not copied.
@@ -58,7 +55,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	 */
 	@Override
 	public Optional<TradeEvent> findTrade(long correlationId) {
-		return Optional.ofNullable(trades.get(correlationId));
+		return index.findTrade(correlationId);
 	}
 
 	/**
@@ -66,7 +63,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	 */
 	@Override
 	public boolean isCancelled(long correlationId) {
-		return cancelledIds.contains(correlationId);
+		return index.isCancelled(correlationId);
 	}
 
 	/**
@@ -83,11 +80,7 @@ public class InMemoryPositionBookRepository implements PositionBookRepository {
 	 */
 	private void save(AppliedEvent applied) {
 		TradeEvent event = applied.event();
-		if (event.action() == TradeAction.CANCEL) {
-			cancelledIds.add(event.correlationId());
-		} else {
-			trades.put(event.correlationId(), event);
-		}
+		index.record(event);
 		Ledger ledger = ledgers.computeIfAbsent(event.key(), key -> new Ledger());
 		ledger.quantity = applied.quantityAfter();
 		ledger.events.add(event);

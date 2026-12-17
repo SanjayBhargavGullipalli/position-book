@@ -56,7 +56,7 @@ class PositionBookApiTest {
 	}
 
 	/**
-	 * Sending a BUY with a used correlation ID gives 409 and a clear message.
+	 * Sending a different trade with a used correlation ID gives 409 and a clear message.
 	 */
 	@Test
 	@DirtiesContext
@@ -65,10 +65,45 @@ class PositionBookApiTest {
 				[{"correlationId":1,"action":"BUY","account":"ACC1","security":"SEC1","quantity":1}]""";
 		send(buy).andExpect(status().isOk());
 
-		send(buy)
+		send(buy.replace("\"quantity\":1", "\"quantity\":2"))
 				.andExpect(status().isConflict())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.detail").value("Correlation id 1 has already been used"));
+				.andExpect(jsonPath("$.detail").value("Correlation id 1 has already been used by a different trade"));
+	}
+
+	/**
+	 * Sending the same trade again, as a client does after a lost response, gives 200 and the same
+	 * position. The trade is not applied twice.
+	 */
+	@Test
+	@DirtiesContext
+	void acceptsAReplayOfASavedTrade() throws Exception {
+		String buy = """
+				[{"correlationId":1,"action":"BUY","account":"ACC1","security":"SEC1","quantity":7}]""";
+		send(buy).andExpect(status().isOk());
+
+		send(buy)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.positions.length()").value(1))
+				.andExpect(jsonPath("$.positions[0].quantity").value(7))
+				.andExpect(jsonPath("$.positions[0].events.length()").value(1));
+	}
+
+	/**
+	 * A CANCEL for another account or security than its trade gives 400 and a clear message, and
+	 * nothing is applied, not even the valid event before it.
+	 */
+	@Test
+	@DirtiesContext
+	void refusesACancelForAnotherPosition() throws Exception {
+		send("""
+				[{"correlationId":31,"action":"BUY","account":"ACC1","security":"SEC1","quantity":100},
+				 {"correlationId":31,"action":"CANCEL","account":"ACC1","security":"OTHER"}]""")
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.detail").value("Correlation id 31: account and security do not match the trade to cancel"));
+
+		mvc.perform(get("/api/v1/positions/ACC1/SEC1")).andExpect(status().isNotFound());
 	}
 
 	/**

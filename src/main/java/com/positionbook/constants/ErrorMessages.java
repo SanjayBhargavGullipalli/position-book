@@ -9,7 +9,8 @@ package com.positionbook.constants;
 public final class ErrorMessages {
 
 	public static final String QUANTITY_TOO_SMALL = "Correlation id %s: quantity must be 1 or more";
-	public static final String CORRELATION_ID_ALREADY_USED = "Correlation id %s has already been used";
+	public static final String CORRELATION_ID_ALREADY_USED = "Correlation id %s has already been used by a different trade";
+	public static final String CANCEL_KEY_MISMATCH = "Correlation id %s: account and security do not match the trade to cancel";
 	public static final String NO_TRADE_TO_CANCEL = "Correlation id %s: there is no trade to cancel";
 	public static final String TRADE_ALREADY_CANCELLED = "Correlation id %s has already been cancelled";
 	public static final String QUANTITY_OVERFLOW = "Correlation id %s: position quantity overflow";
